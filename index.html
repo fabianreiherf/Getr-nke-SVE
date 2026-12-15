@@ -1741,7 +1741,7 @@
     var tblBase = { margin: { left: M, right: M, top: 16, bottom: 16 }, styles: { font: "helvetica", fontSize: 8.6, cellPadding: 1.6, textColor: [20, 26, 58], lineColor: [213, 218, 238], lineWidth: .1 }, headStyles: { fillColor: BLUE, textColor: 255, fontStyle: "bold" }, alternateRowStyles: { fillColor: [247, 248, 253] } };
     var tbl = function (o) { var t = {}; for (var a in tblBase) t[a] = tblBase[a]; for (var b in o) t[b] = o[b]; return AT(t); };
     // Artikel nach Gruppen: je Artikel eine Zeile (Bestellungen + Veranstaltungen zusammen)
-    var rows = {}, srcName = function (o) { return o.event ? o.event + (o.beleg ? " (Beleg " + o.beleg + ")" : "") : "Bestellungen"; };
+    var rows = {}, srcName = function (o) { return o.event || "Bestellungen"; };
     list.forEach(function (o) { o.items.forEach(function (i) {
       var q = +i.qty || 0; if (!q) return;
       var kk = ik(i), p = ip(i, o.date), a = byKey[kk];
