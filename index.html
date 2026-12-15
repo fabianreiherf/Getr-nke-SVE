@@ -1773,26 +1773,28 @@
     y = tbl({ startY: y + 1, head: [["Art.-Nr.", "Artikel", "Menge", "Einheit", "Preis", "Summe"]], body: body,
       columnStyles: { 0: { cellWidth: 17 }, 2: { halign: "right", cellWidth: 14 }, 3: { cellWidth: 18 }, 4: { halign: "right", cellWidth: 24 }, 5: { halign: "right", cellWidth: 26 } }, didParseCell: warnCell });
     doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
-    var foot = "Menge und Summe je Artikel enthalten alle Bestellungen und Veranstaltungen des Zeitraums. Die Herkunft steht in der Aufschlüsselung darunter." + (hasAvg ? " Ø = Durchschnittspreis, wenn im Zeitraum mehrere Preise galten." : "") + (hasPart ? " + = ein Teil der Menge hat keinen Preis." : "");
+    var foot = "Menge und Summe je Artikel enthalten alle Bestellungen und Veranstaltungen des Zeitraums. Die Herkunft (Bestellungen / Veranstaltungen) steht in der Aufschlüsselung darunter." + (hasAvg ? " Ø = Durchschnittspreis, wenn im Zeitraum mehrere Preise galten." : "") + (hasPart ? " + = ein Teil der Menge hat keinen Preis." : "");
     var fl = doc.splitTextToSize(foot, W - 2 * M); doc.text(fl, M, y + 4); y += 4 + fl.length * 3.6 + 4;
-    // Aufschlüsselung: woher kommen die Mengen?
-    y = section("Aufschlüsselung nach Herkunft", y + 2);
-    var hb = [];
-    ALLCATS.forEach(function (c) {
-      rlist.filter(function (x) { return x.cat === c; }).sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (x) {
-        var ss = Object.keys(x.src).map(function (n) { return x.src[n]; }).sort(function (a, b) { return (a.ev ? 1 : 0) - (b.ev ? 1 : 0) || a.first.localeCompare(b.first); });
-        ss.forEach(function (sr, i) { hb.push({ ev: sr.ev, first: i === 0, row: [i === 0 ? x.name : "", sr.n, nf(sr.q) + " " + unitPl(x.unit, sr.q), priceTxt(sr), sumTxt(sr)] }); });
+    // Aufschlüsselung: je Herkunft ein Block mit großer Überschrift
+    var srcs = {};
+    rlist.forEach(function (x) { Object.keys(x.src).forEach(function (n) { var sr = x.src[n], S = srcs[n] || (srcs[n] = { n: n, ev: sr.ev, first: sr.first, rows: [] }); if (sr.first < S.first) S.first = sr.first; S.rows.push({ x: x, sr: sr }); }); });
+    var sl = Object.keys(srcs).map(function (n) { return srcs[n]; }).sort(function (a, b) { return (a.ev ? 1 : 0) - (b.ev ? 1 : 0) || a.first.localeCompare(b.first); });
+    if (sl.length > 1) {
+      y = section("Aufschlüsselung nach Herkunft", y + 2) + 2;
+      sl.forEach(function (S) {
+        if (y > 250) { doc.addPage(); y = 18; }
+        var col = S.ev ? [150, 100, 10] : BLUE;
+        doc.setFillColor.apply(doc, S.ev ? GOLD : BLUE); doc.rect(M, y, 2.2, 7, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(12.5); doc.setTextColor.apply(doc, col);
+        doc.text(S.ev ? S.n : "Aus den Bestellungen", M + 4.5, y + 5.4);
+        var srt = S.rows.slice().sort(function (a, b) { return ALLCATS.indexOf(a.x.cat) - ALLCATS.indexOf(b.x.cat) || a.x.name.localeCompare(b.x.name); });
+        var se = 0, sb = srt.map(function (r2) { se += r2.sr.e; return [r2.x.nr, r2.x.name, nf(r2.sr.q) + " " + unitPl(r2.x.unit, r2.sr.q), priceTxt(r2.sr), sumTxt(r2.sr)]; });
+        sb.push([{ content: "Summe " + (S.ev ? S.n : "Bestellungen"), colSpan: 4, styles: { halign: "right", fontStyle: "bold" } }, { content: eur(se), styles: { halign: "right", fontStyle: "bold" } }]);
+        y = tbl({ startY: y + 9, head: [["Art.-Nr.", "Artikel", "Menge", "Preis", "Summe"]], body: sb, headStyles: S.ev ? { fillColor: GOLD, textColor: [58, 42, 0], fontStyle: "bold" } : tblBase.headStyles,
+          columnStyles: { 0: { cellWidth: 17 }, 2: { halign: "right", cellWidth: 26 }, 3: { halign: "right", cellWidth: 24 }, 4: { halign: "right", cellWidth: 26 } },
+          didParseCell: function (d) { if (d.section === "body" && d.column.index === 3 && d.cell.raw === "Preis fehlt") { d.cell.styles.textColor = [183, 121, 31]; d.cell.styles.fontStyle = "bold"; } } }) + 8;
       });
-    });
-    y = tbl({ startY: y + 1, head: [["Artikel", "Herkunft", "Menge", "Preis", "Summe"]], body: hb.map(function (h) { return h.row; }),
-      alternateRowStyles: {}, columnStyles: { 0: { cellWidth: 58 }, 2: { halign: "right", cellWidth: 24 }, 3: { halign: "right", cellWidth: 22 }, 4: { halign: "right", cellWidth: 24 } },
-      didParseCell: function (d) {
-        if (d.section !== "body") return; var h = hb[d.row.index]; if (!h) return;
-        if (d.column.index === 0) d.cell.styles.fontStyle = "bold";
-        if (d.column.index === 1 && h.ev) { d.cell.styles.textColor = [150, 100, 10]; d.cell.styles.fontStyle = "bold"; }
-        if (d.column.index === 3 && d.cell.raw === "Preis fehlt") { d.cell.styles.textColor = [183, 121, 31]; d.cell.styles.fontStyle = "bold"; }
-      },
-      willDrawCell: function (d) { if (d.section === "body" && hb[d.row.index] && hb[d.row.index].first && d.row.index > 0) { doc.setDrawColor(150, 160, 200); doc.setLineWidth(.35); doc.line(d.cell.x, d.cell.y, d.cell.x + d.cell.width, d.cell.y); } } }) + 6;
+    }
     // Veranstaltungen
     var evs = {}; list.forEach(function (o) { if (!o.event) return; var v = evs[o.event] || (evs[o.event] = { n: o.event, list: [], bel: [] }); v.list.push(o); if (o.beleg && v.bel.indexOf(o.beleg) < 0) v.bel.push(o.beleg); });
     var evk = Object.keys(evs);
