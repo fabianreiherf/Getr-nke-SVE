@@ -494,6 +494,45 @@
   .chk-list li small { display: block; color: var(--muted); font-weight: 600; font-size: .72rem; }
   .btn.small { padding: 7px 11px; font-size: .78rem; border-radius: 10px; }
   .btn.wide { width: 100%; }
+
+  /* Veranstaltungen */
+  :root { --c-evt: #e0a526; }
+  .scope { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 3px; padding: 3px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; margin-top: -6px; }
+  .scope button { border: 0; background: transparent; color: rgba(255,255,255,.8); font-weight: 800; font-size: .74rem; padding: 7px 4px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: background .25s, color .25s, transform .12s; }
+  .scope button:active { transform: scale(.95); }
+  .scope button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-evt); }
+  .scope button[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #20317f; }
+  .tag.evt { background: var(--c-evt); color: #3a2a00; text-transform: none; letter-spacing: .02em; }
+  .bar.ev { fill: var(--c-evt); }
+  .bar.dim { opacity: .45; }
+  .rp { display: block; font-size: .6rem; font-weight: 700; color: var(--muted); }
+  .evrow { margin-top: -2px; }
+  .evform { background: var(--surface); }
+  .evlist { display: flex; flex-direction: column; gap: 8px; }
+  .evrow2 { background: var(--field); border-radius: 14px; overflow: hidden; }
+  .evrow2 > button { width: 100%; display: grid; grid-template-columns: 6px minmax(0,1fr) auto; gap: 10px; align-items: center; border: 0; background: none; color: inherit; text-align: left; padding: 10px 12px 10px 10px; }
+  .evrow2 > button i { align-self: stretch; border-radius: 3px; background: var(--c-evt); }
+  .evrow2 .en b { font-size: .92rem; }
+  .evrow2 .en small { display: block; color: var(--muted); font-size: .72rem; font-weight: 600; margin-top: 2px; }
+  .evrow2 .ev-e { text-align: right; font-weight: 800; white-space: nowrap; }
+  .evrow2 .ev-e small { display: block; font-size: .66rem; color: var(--warn); }
+  .evsub { padding: 0 12px 12px 28px; display: flex; flex-direction: column; gap: 6px; animation: unfold .3s cubic-bezier(.2,.9,.3,1) both; }
+  .evsub div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+  .evsub div b { color: var(--fg); }
+  .evsub .btn { align-self: flex-start; margin-top: 4px; }
+  /* PDF-Bericht */
+  .pdfbtn { display: flex; align-items: center; gap: 14px; width: 100%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff; border-radius: 18px; padding: 14px 16px; text-align: left; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .12s, background .2s; animation: rise .45s cubic-bezier(.2,.9,.3,1) both; }
+  .pdfbtn:active { transform: scale(.97); background: rgba(255,255,255,.2); }
+  .pdfbtn svg { flex: none; width: 34px; height: 34px; padding: 6px; border-radius: 10px; background: #fff; stroke: #20317f; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .pdfbtn b { display: block; font-size: 1rem; font-weight: 800; }
+  .pdfbtn small { display: block; font-size: .74rem; color: var(--on-bg-2); font-weight: 600; margin-top: 1px; }
+  .rseg { display: grid; grid-template-columns: 1fr 1fr; }
+  .rseg3 { display: grid; grid-template-columns: 1fr 1fr 1.5fr; }
+  #repSheet .fld input, #repSheet .fld select { background: var(--field); }
+  .rinfo { font-size: .85rem; font-weight: 700; background: var(--field); border-radius: 12px; padding: 10px 12px; line-height: 1.45; }
+  .rinfo small { display: block; color: var(--muted); font-weight: 600; font-size: .76rem; }
+  #rOut { display: flex; flex-direction: column; gap: 8px; }
+  #rOut a { text-align: center; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -524,6 +563,7 @@
     <button class="tab" role="tab" data-mode="year">Jahr</button>
     <button class="tab" role="tab" data-mode="all">Gesamt</button>
   </div>
+  <div class="scope" id="scopeSeg" role="group" aria-label="Welche Bestellungen"><button type="button" data-s="all" aria-pressed="true">Alle</button><button type="button" data-s="reg" aria-pressed="false">Regulär</button><button type="button" data-s="evt" aria-pressed="false"><i></i>Veranstaltungen</button></div>
   <section class="live" id="live" aria-label="Kästen im Zeitraum">
     <div class="bubbles" id="bubbles" aria-hidden="true"></div>
     <div class="meter">
@@ -571,7 +611,7 @@
       <button type="button" class="miss" id="eMiss" hidden></button>
       <div class="readout" id="eRead"></div>
       <div class="chart" id="eChart"></div>
-      <div class="legend"><span><i style="background:var(--accent-2)"></i>Euro</span><span><i style="background:var(--c-bier)"></i>gewählt</span><span><i class="lg-dash"></i>Durchschnitt</span><span><i class="lg-trend"></i>Trend</span></div>
+      <div class="legend"><span><i style="background:var(--accent-2)"></i>Regulär</span><span><i style="background:var(--c-evt)"></i>Veranstaltung</span><span><i class="lg-dash"></i>Durchschnitt</span><span><i class="lg-trend"></i>Trend</span></div>
     </div>
   </section>
   <section class="card" aria-labelledby="tChart">
@@ -591,6 +631,11 @@
     <div class="head"><div class="title" id="tGrp">Ausgaben nach Gruppe</div><div class="sub" id="grpSub"></div></div>
     <div class="grows" id="grows"></div>
   </section>
+  <section class="card" id="evCard" aria-labelledby="tEv" hidden>
+    <div class="head"><div class="title" id="tEv">Veranstaltungen</div><div class="sub">alle Zeiträume</div></div>
+    <div class="evlist" id="evList2"></div>
+  </section>
+  <button type="button" class="pdfbtn" data-report="1"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span><b>PDF-Bericht</b><small>Monat oder Jahr mit allen Artikeln</small></span></button>
     </div>
     <div class="page" id="pg-add" data-i="1" hidden>
   <section class="card" aria-labelledby="tAdd">
@@ -599,6 +644,7 @@
       <label class="datef"><span>Datum</span><input type="date" id="addDate"></label>
       <div class="searchf"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="addSearch" placeholder="Artikel suchen" autocomplete="off"></div>
     </div>
+    <div class="fgrid evrow"><label class="fld">Veranstaltung (optional)<input id="addEvent" type="text" list="evList" autocomplete="off" placeholder="z. B. Sommerturnier 2027"></label><label class="fld">Beleg-Nr.<input id="addBeleg" type="text" autocomplete="off" placeholder="optional"></label></div>
     <div class="catchips" id="catChips"></div>
   </section>
   <div class="addlist" id="addList"></div>
@@ -621,6 +667,7 @@
     <div class="head"><div class="title" id="tOrd">Bestellungen</div><div class="sub" id="ordSub"></div></div>
     <div class="orders" id="orders"></div>
   </section>
+  <button type="button" class="pdfbtn" data-report="1"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span><b>PDF-Bericht</b><small>Monat oder Jahr mit allen Artikeln</small></span></button>
   <p class="note">Neue Bestellungen holt die App bei jedem Öffnen aus Gmail. Mit + oben kannst du eine Mail auch selbst einfügen.</p>
   <p class="stand" id="stand"></p>
     </div>
@@ -665,6 +712,19 @@
   <button type="button" class="ab-clear" id="mbCancel">Abbrechen</button>
   <button type="button" class="btn ab-save" id="mbGo">Weiter</button>
 </div>
+<datalist id="evList"></datalist>
+<div class="sheet" id="repSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+    <div class="head"><div class="title" id="rTitle">PDF-Bericht</div><button class="x" id="rClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg rseg" id="rKind" role="group" aria-label="Zeitraum"><button type="button" data-k="month" aria-pressed="true">Monat</button><button type="button" data-k="year" aria-pressed="false">Jahr</button></div>
+    <label class="fld" id="rMonthF">Monat<input type="month" id="rMonth"></label>
+    <label class="fld" id="rYearF" hidden>Jahr<select id="rYear"></select></label>
+    <div class="seg rseg3" id="rScope" role="group" aria-label="Umfang"><button type="button" data-s="all" aria-pressed="true">Alle</button><button type="button" data-s="reg" aria-pressed="false">Regulär</button><button type="button" data-s="evt" aria-pressed="false">Veranstaltungen</button></div>
+    <div class="rinfo" id="rInfo"></div>
+    <button class="btn wide" id="rGo" type="button">PDF erstellen</button>
+    <div id="rOut"></div>
+  </div>
+</div>
 <div class="connect" id="connect" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="cTitle">
     <div class="title" id="cTitle">App verbinden</div>
@@ -703,8 +763,10 @@
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
   var MSHORT = ["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
-  var orders = [], demo = false, ready = false;
-  var mode = "month", cursor = new Date(), rankDir = "desc", showAll = false, openId = null, confirmDel = null, pending = null;
+  var orders = [], allOrders = [], scope = "all", demo = false, ready = false;
+  function inScope(o) { return scope === "all" || (scope === "evt") === !!o.event; }
+  function applyScope() { orders = allOrders.filter(inScope); }
+  var editEv = null, mode = "month", cursor = new Date(), rankDir = "desc", showAll = false, openId = null, confirmDel = null, pending = null;
   try { var sm = localStorage.getItem("gb-mode"); if (sm) mode = sm; } catch (e) {}
 
   /* ---------- Helfer ---------- */
@@ -793,6 +855,11 @@
       var od = new Date(d); od.setDate(od.getDate() - Math.floor(rnd() * 3));
       out.push({ id: "demo" + w, date: iso(od), orderNo: "", items: items, source: "Beispiel" });
     }
+    var ev = new Date(); ev.setDate(ev.getDate() - 120);
+    out.push({ id: "demo-ev1", date: iso(ev), orderNo: "", source: "Rechnung", event: "Sommerturnier", beleg: "RE300001", items: [{ nr: "000150", name: "Warsteiner Pils 50L KEG", einheit: "Fass", gebinde: "50,00l", qty: 6 }, { nr: "401007", name: "Coca Cola 24x0,33", gebinde: "24x0,33l", qty: 10, p: 18.5 }, { nr: "322424", name: "Bad Driburger Medium Gastr. 24x0,25", gebinde: "24x0,25l", qty: 12 }] });
+    ev.setDate(ev.getDate() + 45);
+    out.push({ id: "demo-ev2", date: iso(ev), orderNo: "", source: "Rechnung", event: "Vereinsfest", beleg: "RE300214", items: [{ nr: "000150", name: "Warsteiner Pils 50L KEG", einheit: "Fass", gebinde: "50,00l", qty: 3 }, { nr: "100621", name: "Frankenheim BLUE 24x0,33", gebinde: "24x0,33l", qty: 8 }] });
+    out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     return out;
   }
 
@@ -837,7 +904,7 @@
     if (k > 60) h += "<em>+" + (k - 60) + "</em>";
     cr.innerHTML = h;
 
-    renderChart(); renderMix(sel); renderEur(sel); renderGrp(sel); renderRank(sel); renderOrders(sel); renderPbar(); if (curPg !== "home") renderAdd(); if (curPg === "pre") renderPre();
+    renderChart(); renderMix(sel); renderEur(sel); renderGrp(sel); renderEvents(); renderRank(sel); renderOrders(sel); renderPbar(); if (curPg !== "home") renderAdd(); if (curPg === "pre") renderPre();
   }
 
   function renderChart() {
@@ -928,7 +995,7 @@
       if (!r) { var g = gm[a.key] ? META.groups[gm[a.key]] : null; r = map[id] = { id: id, keys: [], nrs: [], name: g ? (g.name || a.name) : a.name, gebinde: a.gebinde, fass: a.fass, cat: a.cat, grp: !!g, q: 0, l: 0, eur: 0, miss: 0 }; }
       r.keys.push(a.key); if (a.nr) r.nrs.push(a.nr); if (r.gebinde !== a.gebinde) r.gebinde = "";
     });
-    sel.forEach(function (o) { o.items.forEach(function (i) { var r = map[sk(ik(i), gm)]; if (!r) return; var q = +i.qty || 0, pr = priceAt(ik(i), o.date); r.q += q; r.l += litresPer(i) * q; if (pr === null) r.miss += q; else r.eur += pr * q; }); });
+    sel.forEach(function (o) { o.items.forEach(function (i) { var r = map[sk(ik(i), gm)]; if (!r) return; var q = +i.qty || 0, pr = ip(i, o.date); r.q += q; r.l += litresPer(i) * q; if (pr === null) r.miss += q; else r.eur += pr * q; }); });
     var rows = Object.keys(map).map(function (k) { return map[k]; });
     var fb = $("filter");
     if (catFilter) {
@@ -960,7 +1027,7 @@
     if (mode === "year") end = new Date(cursor.getFullYear(), 11, 1) > new Date() ? new Date() : new Date(cursor.getFullYear(), 11, 1);
     for (var i = n - 1; i >= 0; i--) cols.push(step(end, -i, m));
     var qtyIn = function (o) { return o.items.reduce(function (a, it) { return a + (r.keys.indexOf(ik(it)) >= 0 ? (+it.qty || 0) : 0); }, 0); };
-    var eurIn = function (o) { return o.items.reduce(function (a, it) { var pr = r.keys.indexOf(ik(it)) >= 0 ? priceAt(ik(it), o.date) : null; return a + (pr === null ? 0 : pr * (+it.qty || 0)); }, 0); };
+    var eurIn = function (o) { return o.items.reduce(function (a, it) { var pr = r.keys.indexOf(ik(it)) >= 0 ? ip(it, o.date) : null; return a + (pr === null ? 0 : pr * (+it.qty || 0)); }, 0); };
     var byEur = rankBy === "eur";
     var vals = cols.map(function (cc) { return orders.filter(function (o) { return key(toDate(o.date), m) === key(cc, m); }).reduce(function (a, o) { return a + (byEur ? eurIn(o) : qtyIn(o)); }, 0); });
     var withIt = orders.filter(function (o) { return qtyIn(o) > 0; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
@@ -979,19 +1046,20 @@
     var box = $("orders");
     $("ordSub").textContent = sel.length ? sel.length + (sel.length === 1 ? " Bestellung" : " Bestellungen") : "";
     if (!ready) { box.innerHTML = '<div class="empty">Bestellungen werden geladen …</div>'; return; }
-    if (!orders.length) { box.innerHTML = '<div class="empty">Noch keine Bestellungen.</div>'; return; }
-    if (!sel.length) { box.innerHTML = '<div class="empty">Keine Bestellungen in diesem Zeitraum.</div>'; return; }
+    if (!allOrders.length) { box.innerHTML = '<div class="empty">Noch keine Bestellungen.</div>'; return; }
+    if (!sel.length) { box.innerHTML = '<div class="empty">Keine ' + (scope === "evt" ? "Veranstaltungs-" : scope === "reg" ? "regulären " : "") + 'Bestellungen in diesem Zeitraum.</div>'; return; }
     box.innerHTML = sel.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).map(function (o) {
       var k = kOf([o]), fz = fOf([o]), d = toDate(o.date), open = openId === o.id;
-      var src = o.source === "E-Mail" ? '<span class="tag">E-Mail</span>' : o.source === "Beispiel" ? '<span class="tag man">Beispiel</span>' : '<span class="tag man">manuell</span>';
+      var src = (o.source === "E-Mail" ? '<span class="tag">E-Mail</span>' : o.source === "Beispiel" ? '<span class="tag man">Beispiel</span>' : o.source === "Rechnung" ? '<span class="tag man">Rechnung</span>' : '<span class="tag man">manuell</span>') + (o.event ? ' <span class="tag evt">' + esc(o.event) + '</span>' : "");
       var det = "";
       if (open) {
         det = '<div class="detail"><div class="tbl"><table><thead><tr><th>Art.-Nr.</th><th>Artikel</th><th class="n">Menge</th><th class="n">Euro</th></tr></thead><tbody>' +
-          o.items.map(function (i) { var pr = priceAt(ik(i), o.date); return '<tr><td class="nr">' + esc(i.nr) + '</td><td>' + esc(i.name) + '</td><td class="n">' + i.qty + '</td><td class="n">' + (pr === null ? '<span class="nop">fehlt</span>' : eur(pr * (+i.qty || 0))) + '</td></tr>'; }).join("") + '</tbody></table></div>';
+          o.items.map(function (i) { var pr = ip(i, o.date); return '<tr><td class="nr">' + esc(i.nr) + '</td><td>' + esc(i.name) + '</td><td class="n">' + i.qty + '</td><td class="n">' + (pr === null ? '<span class="nop">fehlt</span>' : eur(pr * (+i.qty || 0)) + (i.p !== undefined && i.p !== null && i.p !== "" ? '<small class="rp">lt. Rechnung</small>' : "")) + '</td></tr>'; }).join("") + '</tbody></table></div>';
+        if (!demo) det += editEv === o.id ? '<div class="sec evform"><div class="fgrid"><label class="fld">Veranstaltung<input id="evName" type="text" list="evList" value="' + esc(o.event || "") + '" placeholder="leer = regulär"></label><label class="fld">Beleg-Nr.<input id="evBeleg" type="text" value="' + esc(o.beleg || "") + '" placeholder="optional"></label></div><div class="row"><button class="btn small" type="button" data-evsave="' + esc(o.id) + '">Speichern</button><button class="btn ghost small" type="button" data-evcancel="1">Abbrechen</button></div></div>' : '<div class="row"><button class="btn ghost small" type="button" data-evedit="' + esc(o.id) + '">' + (o.event ? "Veranstaltung ändern" : "Einer Veranstaltung zuordnen") + '</button></div>';
         if (!demo) det += '<div class="row">' + (confirmDel === o.id ? '<span class="hint">Wirklich löschen?</span><button class="btn danger" type="button" data-del="' + esc(o.id) + '">Löschen</button><button class="btn ghost" type="button" data-nodel="1">Nein</button>' : '<button class="btn ghost" type="button" data-askdel="' + esc(o.id) + '">Bestellung löschen</button>') + '</div>';
         det += '</div>';
       }
-      return '<div class="order' + (open ? " open" : "") + '"><button type="button" data-open="' + esc(o.id) + '" aria-expanded="' + open + '"><span class="cal"><b>' + d.getDate() + '</b><small>' + MSHORT[d.getMonth()] + '</small></span><span class="d">' + ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][d.getDay()] + ' ' + src + '</span><span class="k num">' + k + '<small>Kästen</small></span><span class="m">' + o.items.length + ' Artikel' + (fz ? ' · ' + fz + (fz === 1 ? ' Fass' : ' Fässer') : '') + ' · ' + nf(lOf([o])) + ' l' + (function () { var e = eurOf([o]); return e.eur ? ' · <span class="ordeur">' + eur(e.eur) + (e.miss ? "+" : "") + '</span>' : ""; })() + (o.orderNo ? " · Nr. " + esc(o.orderNo) : "") + '</span></button>' + det + '</div>';
+      return '<div class="order' + (open ? " open" : "") + '"><button type="button" data-open="' + esc(o.id) + '" aria-expanded="' + open + '"><span class="cal"><b>' + d.getDate() + '</b><small>' + MSHORT[d.getMonth()] + '</small></span><span class="d">' + ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][d.getDay()] + ' ' + src + '</span><span class="k num">' + k + '<small>Kästen</small></span><span class="m">' + o.items.length + ' Artikel' + (fz ? ' · ' + fz + (fz === 1 ? ' Fass' : ' Fässer') : '') + ' · ' + nf(lOf([o])) + ' l' + (function () { var e = eurOf([o]); return e.eur ? ' · <span class="ordeur">' + eur(e.eur) + (e.miss ? "+" : "") + '</span>' : ""; })() + (o.orderNo ? " · Nr. " + esc(o.orderNo) : "") + (o.beleg ? " · Beleg " + esc(o.beleg) : "") + '</span></button>' + det + '</div>';
     }).join("");
   }
 
@@ -1047,6 +1115,16 @@
     if (t.dataset.open !== undefined) { openId = openId === t.dataset.open ? null : t.dataset.open; confirmDel = null; renderOrders(orders.filter(inPeriod)); }
     else if (t.dataset.askdel) { confirmDel = t.dataset.askdel; renderOrders(orders.filter(inPeriod)); }
     else if (t.dataset.nodel) { confirmDel = null; renderOrders(orders.filter(inPeriod)); }
+    else if (t.dataset.evedit) { editEv = t.dataset.evedit; renderOrders(orders.filter(inPeriod)); var ne = $("evName"); if (ne) ne.focus(); }
+    else if (t.dataset.evcancel) { editEv = null; renderOrders(orders.filter(inPeriod)); }
+    else if (t.dataset.evsave && API) {
+      var id = t.dataset.evsave, evn = $("evName").value.trim(), evb = $("evBeleg").value.trim(); t.disabled = true;
+      apiPost({ a: "tag", id: id, event: evn, beleg: evb }).then(function (r) {
+        var o2 = (r.orders || []).filter(function (x) { return x.id === id; })[0];
+        if (o2 && (o2.event || "") !== evn) { toast("Erst das Google-Skript aktualisieren – dann klappt das Zuordnen"); return; }
+        editEv = null; setOrders(r.orders); toast(evn ? "Zugeordnet: " + evn : "Als reguläre Bestellung gespeichert");
+      }).catch(function () { toast("Speichern hat nicht geklappt – bist du online?"); t.disabled = false; });
+    }
     else if (t.dataset.del && API) { apiPost({ a: "delete", id: t.dataset.del }).then(function (r) { confirmDel = null; openId = null; setOrders(r.orders); toast("Bestellung gelöscht"); }).catch(function () { toast("Löschen hat nicht geklappt – bist du online?"); }); }
   });
 
@@ -1090,7 +1168,7 @@
   function renderPbar() {
     var all = mode === "all";
     document.querySelectorAll(".pbar-t").forEach(function (t) { t.textContent = label(cursor); });
-    document.querySelectorAll(".pbar-m").forEach(function (t) { t.textContent = all ? "Alle Zeiträume" : unitName[mode]; });
+    document.querySelectorAll(".pbar-m").forEach(function (t) { t.textContent = (all ? "Alle Zeiträume" : unitName[mode]) + (scope === "evt" ? " · nur Veranstaltungen" : scope === "reg" ? " · nur regulär" : ""); });
     document.querySelectorAll('.pbar .pb[data-step="-1"]').forEach(function (b) { b.disabled = all; });
     document.querySelectorAll('.pbar .pb[data-step="1"]').forEach(function (b) { b.disabled = all || key(step(cursor, 1)) > key(new Date()); });
   }
@@ -1147,10 +1225,12 @@
     Object.keys(draft).forEach(function (nr) { var a = arts.filter(function (x) { return x.key === nr; })[0]; if (a && draft[nr]) items.push({ nr: a.nr || a.key, name: a.name, einheit: a.einheit || (a.fass ? "Fass" : "Kasten"), gebinde: a.gebinde || "", qty: draft[nr] }); });
     if (!items.length) return;
     var date = $("addDate").value || iso(new Date()), t = draftTotals();
-    var o = { id: "h-" + date + "-" + Date.now().toString(36), date: date, orderNo: "", items: items, source: "manuell", createdAt: new Date().toISOString() };
+    var evn = $("addEvent").value.trim(), evb = $("addBeleg").value.trim();
+    var o = { id: "h-" + date + "-" + Date.now().toString(36), date: date, orderNo: "", items: items, source: "manuell", event: evn, beleg: evb, createdAt: new Date().toISOString() };
     var btn = $("abSave"); btn.disabled = true; btn.textContent = "Speichert …";
     apiPost({ a: "save", order: o }).then(function (r) {
-      draft = {}; saveDraft(); setOrders(r.orders); cursor = toDate(date); renderAdd(); celebrate(t, date);
+      draft = {}; saveDraft(); $("addEvent").value = ""; $("addBeleg").value = ""; setOrders(r.orders); cursor = toDate(date); renderAdd(); celebrate(t, date);
+      if (evn && !(r.orders || []).some(function (x) { return x.id === o.id && x.event === evn; })) toast("Gespeichert – aber ohne Veranstaltung: bitte das Google-Skript aktualisieren");
     }).catch(function () { toast("Eintragen hat nicht geklappt – bist du online?"); })
       .then(function () { btn.disabled = false; btn.textContent = "Eintragen"; });
   });
@@ -1183,14 +1263,16 @@
   // Preis, der am Bestelltag galt; vor dem ersten Preis gilt der erste Preis
   function priceAt(k, date) { var ps = pList(k); if (!ps.length) return null; var p = ps[0].p; for (var i = 0; i < ps.length; i++) if (ps[i].from <= date) p = ps[i].p; return +p; }
   function curPrice(k) { return priceAt(k, iso(new Date())); }
-  function eurOf(list) { var s = 0, miss = 0, kq = 0, ke = 0; list.forEach(function (o) { o.items.forEach(function (i) { var p = priceAt(ik(i), o.date), q = +i.qty || 0; if (!q) return; if (p === null) miss++; else { s += p * q; if (!isFass(i)) { kq += q; ke += p * q; } } }); }); return { eur: s, miss: miss, perK: kq ? ke / kq : 0 }; }
+  // Preis einer Position: Rechnungspreis (falls hinterlegt), sonst Preisliste am Bestelltag
+  function ip(i, date) { return i.p !== undefined && i.p !== null && i.p !== "" && isFinite(i.p) ? +i.p : priceAt(ik(i), date); }
+  function eurOf(list) { var s = 0, miss = 0, kq = 0, ke = 0; list.forEach(function (o) { o.items.forEach(function (i) { var p = ip(i, o.date), q = +i.qty || 0; if (!q) return; if (p === null) miss++; else { s += p * q; if (!isFass(i)) { kq += q; ke += p * q; } } }); }); return { eur: s, miss: miss, perK: kq ? ke / kq : 0 }; }
   function groupOf() { var g = {}; Object.keys(META.groups).forEach(function (id) { (META.groups[id].members || []).forEach(function (k) { g[k] = id; }); }); return g; }
   function sk(k, gm) { return gm[k] ? "grp:" + gm[k] : k; }
   function hasPrices() { return Object.keys(META.arts).some(function (k) { return META.arts[k] && META.arts[k].prices && META.arts[k].prices.length; }); }
   // Alle Artikel: aus den Bestellungen + eigene Artikel
   function catalog() {
     var map = {};
-    orders.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (o) { o.items.forEach(function (i) {
+    allOrders.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (o) { o.items.forEach(function (i) {
       var k = ik(i), a = map[k] || (map[k] = { key: k, nr: i.nr ? String(i.nr) : "", n: 0, q: 0, last: null, gebinde: "", einheit: "" });
       a.name = i.name; a.gebinde = i.gebinde || a.gebinde; a.einheit = i.einheit || a.einheit; a.n++; a.q += +i.qty || 0; a.last = o.date; }); });
     Object.keys(META.arts).forEach(function (k) {
@@ -1211,7 +1293,7 @@
   function demoMeta() {
     var d = function (n) { var x = new Date(); x.setDate(x.getDate() - n); return iso(x); };
     var P = { "322484": [[400, 10.49]], "322424": [[400, 8.99], [90, 9.49]], "401007": [[400, 17.99], [120, 18.99]], "401009": [[400, 17.99], [120, 18.99]], "401607": [[400, 16.99]],
-      "100621": [[400, 18.49], [150, 19.29], [40, 19.99]], "285097": [[400, 16.99]], "338039": [[400, 6.49]], "100575": [[400, 17.49], [60, 17.99]] };
+      "100621": [[400, 18.49], [150, 19.29], [40, 19.99]], "285097": [[400, 16.99]], "338039": [[400, 6.49]], "100575": [[400, 17.49], [60, 17.99]], "000150": [[400, 163.27]] };
     var m = { arts: {}, groups: {} };
     Object.keys(P).forEach(function (k) { m.arts[k] = { key: k, prices: P[k].map(function (x) { return { from: d(x[0]), p: x[1] }; }) }; });
     return m;
@@ -1244,7 +1326,7 @@
     }
     Object.keys(m.groups).forEach(function (id) { var g = m.groups[id]; g.members = (g.members || []).filter(function (x, i, a) { return a.indexOf(x) === i; }); if (g.members.length < 2) delete m.groups[id]; });
   }
-  function rekeyOrders(ops) { ops.forEach(function (op) { if (op.a !== "artRekey") return; orders.forEach(function (o) { o.items.forEach(function (i) { if (String(i.nr) === String(op.from)) i.nr = String(op.to); }); }); }); }
+  function rekeyOrders(ops) { ops.forEach(function (op) { if (op.a !== "artRekey") return; allOrders.forEach(function (o) { o.items.forEach(function (i) { if (String(i.nr) === String(op.from)) i.nr = String(op.to); }); }); }); }
   function setMeta(m) { META = { arts: (m && m.arts) || {}, groups: (m && m.groups) || {} }; metaOK = true; metaDemo = false; try { localStorage.setItem("gb-meta", JSON.stringify(META)); } catch (e) {} }
   function gotMeta(r) { if (r && r.meta) setMeta(r.meta); else metaOK = false; }
   function afterMeta() {
@@ -1259,13 +1341,13 @@
   function metaDo(ops, msg) {
     if (demo || !API) { ops.forEach(function (op) { metaApply(META, op); }); rekeyOrders(ops); afterMeta(); toast((msg ? msg + " – " : "") + "nur Vorschau, nicht gespeichert"); return Promise.resolve(); }
     if (metaOK === false) { toast("Erst das Google-Skript aktualisieren – dann klappt das Speichern"); showPage("pre"); return Promise.reject(new Error("alt")); }
-    var backup = JSON.stringify(META), obak = JSON.stringify(orders);
+    var backup = JSON.stringify(META), obak = JSON.stringify(allOrders);
     ops.forEach(function (op) { metaApply(META, op); }); rekeyOrders(ops); afterMeta();
     return apiPost({ a: "meta", ops: ops }).then(function (r) {
       if (!r.meta) { metaOK = false; throw new Error("alt"); }
       setMeta(r.meta); if (r.orders) setOrders(r.orders); else afterMeta(); if (msg) toast(msg);
     }).catch(function (e) {
-      META = JSON.parse(backup); orders = JSON.parse(obak); afterMeta();
+      META = JSON.parse(backup); allOrders = JSON.parse(obak); applyScope(); afterMeta();
       toast(e.message === "alt" ? "Das Google-Skript ist noch die alte Version – bitte aktualisieren" : "Speichern hat nicht geklappt – bist du online?");
       if (e.message === "alt") renderPre(); throw e;
     });
@@ -1310,7 +1392,9 @@
     var box = $("eChart"); box.innerHTML = '<div class="tip"></div>'; box.classList.remove("on");
     if (!orders.length) { box.innerHTML = '<div class="empty">Noch keine Daten.</div>'; $("eRead").textContent = ""; return; }
     var m = mode === "all" ? "year" : mode, cols = periodCols(m);
-    var vals = cols.map(function (c) { return eurOf(orders.filter(function (o) { return key(toDate(o.date), m) === key(c, m); })).eur; });
+    var inCol = function (c) { return orders.filter(function (o) { return key(toDate(o.date), m) === key(c, m); }); };
+    var valsEv = cols.map(function (c) { return eurOf(inCol(c).filter(function (o) { return !!o.event; })).eur; });
+    var vals = cols.map(function (c) { return eurOf(inCol(c)).eur; });
     var mx = Math.max.apply(null, vals.concat(1)), st = niceStep(mx / 4), top = Math.max(st, Math.ceil(mx / st) * st);
     var nz = vals.filter(function (v) { return v > 0; }), avg = nz.length ? nz.reduce(function (a, b) { return a + b; }, 0) / nz.length : 0;
     var W = 340, H = 170, L = 32, R = 6, T = 14, B = 20, bw = (W - L - R) / cols.length;
@@ -1322,7 +1406,9 @@
     cols.forEach(function (c, i) {
       var v2 = vals[i], x = L + i * bw, on = mode !== "all" && key(c, m) === key(cursor, m);
       if (on) selIdx = i;
-      if (v2) { var r = el("rect", { class: "bar eb" + (on ? " sel" : ""), x: x + bw * .16, y: y(v2), width: bw * .68, height: H - B - y(v2), rx: 3 }, svg); r.style.transitionDelay = (reduce ? 0 : i * 45) + "ms"; }
+      var dim = mode !== "all" && !on ? " dim" : "", ve = valsEv[i], vr = v2 - ve;
+      if (vr > 0.005) { var r = el("rect", { class: "bar eb" + dim, x: x + bw * .16, y: y(vr), width: bw * .68, height: H - B - y(vr), rx: 3 }, svg); r.style.transitionDelay = (reduce ? 0 : i * 45) + "ms"; }
+      if (ve > 0.005) { var re = el("rect", { class: "bar ev" + dim, x: x + bw * .16, y: y(v2), width: bw * .68, height: y(vr) - y(v2) + (vr > 0.005 ? 1 : 0), rx: 3 }, svg); re.style.transitionDelay = (reduce ? 0 : i * 45 + 120) + "ms"; }
       if (on && v2) txt(svg, { class: "vlabel", x: x + bw / 2, y: y(v2) - 4, "text-anchor": "middle" }, shortEur(v2) + " €");
       txt(ax, { x: x + bw / 2, y: H - 6, "text-anchor": "middle", style: on ? "fill:var(--fg)" : "" }, short(c, m));
     });
@@ -1337,20 +1423,20 @@
     }
     var tip = box.querySelector(".tip"), cur = -1;
     function idxAt(ev) { var r = svg.getBoundingClientRect(), vx = (ev.clientX - r.left) / r.width * W; return Math.max(0, Math.min(cols.length - 1, Math.floor((vx - L) / bw))); }
-    function show(i) { if (i === cur) return; cur = i; var c = cols[i]; scrub.setAttribute("x", L + i * bw); scrub.classList.add("on"); tip.textContent = (m === "week" ? "KW " + isoWeek(c).w : m === "month" ? MONTHS[c.getMonth()] : c.getFullYear()) + ": " + eur(vals[i]); tip.style.left = ((L + (i + .5) * bw) / W * 100) + "%"; tip.classList.add("on"); }
+    function show(i) { if (i === cur) return; cur = i; var c = cols[i]; scrub.setAttribute("x", L + i * bw); scrub.classList.add("on"); tip.textContent = (m === "week" ? "KW " + isoWeek(c).w : m === "month" ? MONTHS[c.getMonth()] : c.getFullYear()) + ": " + eur(vals[i]) + (valsEv[i] > 0.005 && valsEv[i] < vals[i] - 0.005 ? " · davon Veranst. " + eur(valsEv[i]) : ""); tip.style.left = ((L + (i + .5) * bw) / W * 100) + "%"; tip.classList.add("on"); }
     function hide() { cur = -1; tip.classList.remove("on"); scrub.classList.remove("on"); }
     svg.addEventListener("pointerdown", function (ev) { show(idxAt(ev)); });
     svg.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse" || ev.buttons) show(idxAt(ev)); });
     svg.addEventListener("pointerleave", hide); svg.addEventListener("pointercancel", hide);
     svg.addEventListener("pointerup", function (ev) { var i = idxAt(ev); hide(); cursor = cols[i]; if (mode === "all") setMode("year"); else { render(); slideIn(0); } });
     var rv = selIdx >= 0 ? vals[selIdx] : null;
-    $("eRead").innerHTML = rv === null ? "<span>Ausgaben pro " + unitName[m] + " · Finger über die Balken ziehen</span>" : eur(rv) + " <span>· " + (avg ? (rv >= avg ? eur(rv - avg) + " über" : eur(avg - rv) + " unter") + " dem Durchschnitt" : "") + "</span>";
+    $("eRead").innerHTML = rv === null ? "<span>Ausgaben pro " + unitName[m] + " · Finger über die Balken ziehen</span>" : eur(rv) + " <span>· " + (valsEv[selIdx] > 0.005 && scope === "all" ? "davon Veranstaltungen " + eur(valsEv[selIdx]) + " · " : "") + (avg ? (rv >= avg ? eur(rv - avg) + " über" : eur(avg - rv) + " unter") + " dem Durchschnitt" : "") + "</span>";
     go(box);
   }
   function renderGrp(sel) {
     if (!hasPrices()) return;
     var sums = {}, miss = {}, tot = 0;
-    sel.forEach(function (o) { o.items.forEach(function (i) { var c = catI(i), p = priceAt(ik(i), o.date), q = +i.qty || 0; if (!q) return; if (p === null) { miss[c.id] = (miss[c.id] || 0) + 1; return; } sums[c.id] = (sums[c.id] || 0) + p * q; tot += p * q; }); });
+    sel.forEach(function (o) { o.items.forEach(function (i) { var c = catI(i), p = ip(i, o.date), q = +i.qty || 0; if (!q) return; if (p === null) { miss[c.id] = (miss[c.id] || 0) + 1; return; } sums[c.id] = (sums[c.id] || 0) + p * q; tot += p * q; }); });
     var list = ALLCATS.filter(function (c) { return sums[c.id] || miss[c.id]; }).sort(function (a, b) { return (sums[b.id] || 0) - (sums[a.id] || 0); });
     $("grpSub").textContent = "Anteile · " + label(cursor);
     if (!list.length) { $("grows").innerHTML = '<div class="empty">In diesem Zeitraum wurde nichts bestellt.</div>'; return; }
@@ -1429,7 +1515,7 @@
     if (sMode === "art") {
       var a = findArt(sKey); if (!a) { closeSheet2(); return; }
       var r = META.arts[a.key] || {}, ps = pList(a.key), g = a.grp ? META.groups[a.grp] : null;
-      var st = { q: 0, e: 0, miss: 0, n: 0 }; orders.forEach(function (o) { var hit = false; o.items.forEach(function (i) { if (ik(i) !== a.key) return; hit = true; var q = +i.qty || 0, p = priceAt(a.key, o.date); st.q += q; if (p === null) st.miss += q; else st.e += p * q; }); if (hit) st.n++; });
+      var st = { q: 0, e: 0, miss: 0, n: 0 }; allOrders.forEach(function (o) { var hit = false; o.items.forEach(function (i) { if (ik(i) !== a.key) return; hit = true; var q = +i.qty || 0, p = ip(i, o.date); st.q += q; if (p === null) st.miss += q; else st.e += p * q; }); if (hit) st.n++; });
       $("aTitle").textContent = a.name;
       var h = '<p class="hint">' + [a.nr ? "Nr. " + esc(a.nr) : "ohne Artikel-Nr.", a.gebinde ? esc(a.gebinde) : "", a.last ? "zuletzt bestellt am " + fmt(a.last) : "noch nie bestellt"].filter(Boolean).join(" · ") + (a.custom ? ' <span class="tag man">eigener Artikel</span>' : "") + '</p>';
       h += '<div class="sec"><h4>Preis pro ' + esc(a.unit) + '</h4><div class="pbig"><b>' + (a.price === null ? "–" : eur(a.price)) + '</b><span>' + (a.price === null ? "noch kein Preis eingetragen" : "aktuell · ohne Pfand") + '</span></div>' +
@@ -1470,7 +1556,7 @@
   }
   function priceSvg(k) {
     var ps = pList(k); if (!ps.length) return "";
-    var ods = orders.filter(function (o) { return o.items.some(function (i) { return ik(i) === k; }); }).map(function (o) { return o.date; }).sort();
+    var ods = allOrders.filter(function (o) { return o.items.some(function (i) { return ik(i) === k; }); }).map(function (o) { return o.date; }).sort();
     var today = iso(new Date()), t0 = ods[0] && ods[0] < ps[0].from ? ods[0] : ps[0].from, t1 = ps[ps.length - 1].from > today ? ps[ps.length - 1].from : today;
     var d0 = toDate(t0).getTime(), d1 = Math.max(toDate(t1).getTime(), d0 + 30 * 864e5);
     var vs = ps.map(function (p) { return +p.p; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), pad = (hi - lo) || hi * .15 || 1; lo = Math.max(0, lo - pad * .7); hi += pad * .7;
@@ -1538,11 +1624,230 @@
     }
   });
 
+
+  /* ---------- Veranstaltungen ---------- */
+  function eventNames() { var s2 = {}; allOrders.forEach(function (o) { if (o.event) s2[o.event] = (s2[o.event] || "") < o.date ? o.date : s2[o.event]; }); return Object.keys(s2).sort(function (a, b) { return s2[b].localeCompare(s2[a]); }); }
+  var openEv = null;
+  function renderEvents() {
+    var names = eventNames();
+    $("evList").innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join("");
+    document.querySelectorAll("#scopeSeg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.s === scope); });
+    var card = $("evCard"); card.hidden = !names.length || scope === "reg";
+    if (card.hidden) return;
+    $("evList2").innerHTML = names.map(function (n) {
+      var list = allOrders.filter(function (o) { return o.event === n; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+      var e = eurOf(list), k = kOf(list), f = fOf(list), d0 = list[0].date, d1 = list[list.length - 1].date, open = openEv === n;
+      var belege = list.map(function (o) { return o.beleg; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+      return '<div class="evrow2' + (open ? " open" : "") + '"><button type="button" data-ev="' + esc(n) + '"><i></i><span class="en"><b>' + esc(n) + '</b><small>' + fmt(d0) + (d1 !== d0 ? " – " + fmt(d1) : "") + " · " + list.length + (list.length === 1 ? " Bestellung" : " Bestellungen") + " · " + k + (k === 1 ? " Kasten" : " Kästen") + (f ? " · " + f + (f === 1 ? " Fass" : " Fässer") : "") + (belege.length ? " · Beleg " + esc(belege.join(", ")) : "") + '</small></span><span class="ev-e">' + (e.eur ? eur(e.eur) : "–") + (e.miss ? '<small>' + e.miss + ' ohne Preis</small>' : "") + '</span></button>' +
+        (open ? '<div class="evsub">' + list.map(function (o) { var ee = eurOf([o]); return '<div><span>' + fmt(o.date) + (o.beleg ? " · " + esc(o.beleg) : "") + '</span><span>' + kOf([o]) + " K" + (fOf([o]) ? " · " + fOf([o]) + " F" : "") + '</span><b>' + (ee.eur ? eur(ee.eur) : "–") + '</b></div>'; }).join("") + '<button type="button" class="btn ghost small" data-evshow="' + esc(n) + '">In Bestellungen zeigen</button></div>' : "") + '</div>';
+    }).join("");
+  }
+  $("evList2").addEventListener("click", function (e) {
+    var sh = e.target.closest("[data-evshow]");
+    if (sh) { var n = sh.dataset.evshow, l = allOrders.filter(function (o) { return o.event === n; }); setScope("evt"); cursor = toDate(l[l.length - 1].date); render(); showPage("ord"); return; }
+    var b = e.target.closest("[data-ev]"); if (!b) return; openEv = openEv === b.dataset.ev ? null : b.dataset.ev; renderEvents();
+  });
+  function setScope(s2) { scope = s2; applyScope(); openId = null; openNr = null; showAll = false; }
+  document.querySelectorAll("#scopeSeg button").forEach(function (b) { b.addEventListener("click", function () { if (scope === b.dataset.s) return; setScope(b.dataset.s); render(); slideIn(0); if (scope === "evt" && !orders.length) toast("Noch keine Veranstaltungen – beim Nachtragen oder in einer Bestellung zuordnen"); }); });
+
+  /* ---------- PDF-Bericht ---------- */
+  var rKind = "month", rScope = "all", libsP = null;
+  function loadScript(src) { return new Promise(function (ok, bad) { var s2 = document.createElement("script"); s2.src = src; s2.onload = ok; s2.onerror = function () { bad(new Error("Laden fehlgeschlagen")); }; document.head.appendChild(s2); }); }
+  function loadLibs() {
+    if (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) return Promise.resolve();
+    if (!libsP) libsP = loadScript("lib/jspdf.umd.min.js").then(function () { return loadScript("lib/jspdf.plugin.autotable.min.js"); }).catch(function (e) { libsP = null; throw e; });
+    return libsP;
+  }
+  function rRange() {
+    if (rKind === "month") { var v = $("rMonth").value || iso(cursor).slice(0, 7), p = v.split("-").map(Number); return { from: iso(new Date(p[0], p[1] - 1, 1)), to: iso(new Date(p[0], p[1], 0)), y: p[0], m: p[1] - 1, label: MONTHS[p[1] - 1] + " " + p[0], file: v }; }
+    var y = +$("rYear").value || cursor.getFullYear(); return { from: y + "-01-01", to: y + "-12-31", y: y, m: null, label: "Jahr " + y, file: String(y) };
+  }
+  function rOrders(from, to, sc) { return allOrders.filter(function (o) { return o.date >= from && o.date <= to && (sc === "all" || (sc === "evt") === !!o.event); }).sort(function (a, b) { return a.date.localeCompare(b.date); }); }
+  var SCOPE_TXT = { all: "Alle Bestellungen", reg: "Nur reguläre Bestellungen", evt: "Nur Veranstaltungen" };
+  function openReport() {
+    var ys = allOrders.map(function (o) { return +o.date.slice(0, 4); }).concat(new Date().getFullYear());
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), h = "";
+    for (var y = y1; y >= y0; y--) h += "<option>" + y + "</option>";
+    $("rYear").innerHTML = h; $("rYear").value = String(cursor.getFullYear());
+    $("rMonth").value = iso(cursor).slice(0, 7);
+    rKind = mode === "year" || mode === "all" ? "year" : "month"; rScope = scope;
+    $("rOut").innerHTML = ""; $("repSheet").hidden = false; updReport();
+    loadLibs().catch(function () {});
+  }
+  function updReport() {
+    document.querySelectorAll("#rKind button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.k === rKind); });
+    document.querySelectorAll("#rScope button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.s === rScope); });
+    $("rMonthF").hidden = rKind !== "month"; $("rYearF").hidden = rKind !== "year";
+    var r = rRange(), list = rOrders(r.from, r.to, rScope), e = eurOf(list);
+    $("rInfo").innerHTML = list.length ? r.label + ": " + list.length + (list.length === 1 ? " Bestellung" : " Bestellungen") + " · " + eur(e.eur) + "<small>" + SCOPE_TXT[rScope] + " · brutto, ohne Pfand" + (e.miss ? " · " + e.miss + " Positionen ohne Preis" : "") + "</small>" : r.label + ": keine Bestellungen<small>" + SCOPE_TXT[rScope] + "</small>";
+    $("rGo").disabled = !list.length; $("rOut").innerHTML = "";
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-report]")) openReport(); });
+  $("rClose").addEventListener("click", function () { $("repSheet").hidden = true; });
+  $("repSheet").addEventListener("click", function (e) { if (e.target === $("repSheet")) $("repSheet").hidden = true; });
+  $("rKind").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { rKind = b.dataset.k; updReport(); } });
+  $("rScope").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { rScope = b.dataset.s; updReport(); } });
+  $("rMonth").addEventListener("change", updReport); $("rYear").addEventListener("change", updReport);
+  $("rGo").addEventListener("click", function () {
+    var btn = $("rGo");
+    if (!(window.jspdf && window.jspdf.jsPDF)) { btn.disabled = true; btn.textContent = "Lädt …"; loadLibs().then(function () { btn.disabled = false; btn.textContent = "PDF erstellen"; toast("Bereit – bitte noch einmal tippen"); }).catch(function () { btn.disabled = false; btn.textContent = "PDF erstellen"; toast("PDF-Werkzeug konnte nicht geladen werden – bist du online?"); }); return; }
+    var out;
+    try { out = buildReport(); } catch (err) { console.error(err); toast("PDF konnte nicht erstellt werden"); return; }
+    var url = URL.createObjectURL(out.blob);
+    $("rOut").innerHTML = '<a class="btn ghost wide" href="' + url + '" target="_blank" rel="noopener" download="' + out.name + '">PDF öffnen</a>';
+    var file = null; try { file = new File([out.blob], out.name, { type: "application/pdf" }); } catch (er) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: out.title }).catch(function () {});
+    else { var a = document.createElement("a"); a.href = url; a.download = out.name; document.body.appendChild(a); a.click(); a.remove(); }
+  });
+
+  function buildReport() {
+    var J = window.jspdf.jsPDF, doc = new J({ unit: "mm", format: "a4" }), W = 210, M = 14, BLUE = [32, 49, 127], GOLD = [224, 165, 38], GREY = [85, 96, 138];
+    var AT = function (o) { if (window.autoTable) window.autoTable(doc, o); else doc.autoTable(o); return doc.lastAutoTable.finalY; };
+    var r = rRange(), list = rOrders(r.from, r.to, rScope), arts = catalog(), byKey = {}, gm = groupOf();
+    arts.forEach(function (a) { byKey[a.key] = a; });
+    var e = eurOf(list), k = kOf(list), f = fOf(list), l = lOf(list), hasRP = false;
+    var de = function (s2) { return fmt(s2).split(".").map(function (x, i) { return i < 2 && x.length < 2 ? "0" + x : x; }).join("."); };
+    var money = function (v) { return v === null || v === undefined ? "–" : eur(v); };
+    var unitPl = function (u, q) { return q === 1 ? u : u === "Kasten" ? "Kästen" : u === "Fass" ? "Fässer" : u === "Flasche" ? "Flaschen" : u === "Kiste" ? "Kisten" : u; };
+    var title = "Getränke-Bericht " + r.label;
+    // Kopf
+    var logo = document.querySelector(".brand .logo");
+    try { if (logo && logo.src) doc.addImage(logo.src, "PNG", M, 12, 16, 19.5); } catch (er) {}
+    doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text(title, M + 21, 19);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
+    doc.text("SV Blau Weiß Etteln 1923 e.V. · " + de(r.from) + " – " + de(r.to) + " · " + SCOPE_TXT[rScope], M + 21, 25);
+    doc.text("Erstellt am " + new Date().toLocaleDateString("de-DE") + " · Preise brutto inkl. MwSt., ohne Pfand", M + 21, 30);
+    doc.setDrawColor(BLUE[0], BLUE[1], BLUE[2]); doc.setLineWidth(.6); doc.line(M, 35, W - M, 35);
+    // Kennzahlen
+    var y = 41, kp = [["Ausgaben", eur(e.eur)], ["Bestellungen", String(list.length)], ["Kästen", nf(k)], ["Fässer", nf(f)], ["Liter", nf(l)]], bw = (W - 2 * M - 4 * 3) / 5;
+    kp.forEach(function (x, i) {
+      var bx = M + i * (bw + 3); doc.setFillColor(i ? 240 : BLUE[0], i ? 242 : BLUE[1], i ? 250 : BLUE[2]); doc.roundedRect(bx, y, bw, 17, 2.5, 2.5, "F");
+      doc.setFontSize(7.5); doc.setFont("helvetica", "bold"); doc.setTextColor.apply(doc, i ? GREY : [198, 206, 242]); doc.text(x[0].toUpperCase(), bx + 3, y + 5.5);
+      doc.setFontSize(i ? 13 : 12); doc.setTextColor.apply(doc, i ? [20, 26, 58] : [255, 255, 255]); doc.text(x[1], bx + 3, y + 13);
+    });
+    y += 23;
+    // Vergleich
+    var pr = rKind === "month" ? { from: iso(new Date(r.y, r.m - 1, 1)), to: iso(new Date(r.y, r.m, 0)), t: "Vormonat" } : { from: (r.y - 1) + "-01-01", to: (r.y - 1) + "-12-31", t: "Vorjahr" };
+    var pe = eurOf(rOrders(pr.from, pr.to, rScope)).eur, notes = [];
+    if (pe > 0) notes.push(pr.t + ": " + eur(pe) + " – Veränderung " + (e.eur >= pe ? "+" : "−") + eur(Math.abs(e.eur - pe)) + " (" + (e.eur >= pe ? "+" : "−") + nf(Math.abs((e.eur - pe) / pe * 100), 1) + " %)");
+    else notes.push(pr.t + ": keine Ausgaben erfasst");
+    var evEur = eurOf(list.filter(function (o) { return o.event; })).eur;
+    if (rScope === "all" && evEur > 0) notes.push("Davon Veranstaltungen: " + eur(evEur) + " · regulär: " + eur(e.eur - evEur));
+    if (e.miss) notes.push(e.miss + (e.miss === 1 ? " Position hat" : " Positionen haben") + " keinen Preis und " + (e.miss === 1 ? "ist" : "sind") + " in den Summen nicht enthalten (in der Tabelle mit „Preis fehlt“ markiert).");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(20, 26, 58);
+    notes.forEach(function (n) { var lines = doc.splitTextToSize(n, W - 2 * M); doc.text(lines, M, y); y += lines.length * 4.4; });
+    y += 3;
+    var section = function (t, yy) { if (yy > 255) { doc.addPage(); yy = 18; } doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]); doc.text(t, M, yy); return yy + 3; };
+    var tblBase = { margin: { left: M, right: M, top: 16, bottom: 16 }, styles: { font: "helvetica", fontSize: 8.6, cellPadding: 1.6, textColor: [20, 26, 58], lineColor: [213, 218, 238], lineWidth: .1 }, headStyles: { fillColor: BLUE, textColor: 255, fontStyle: "bold" }, alternateRowStyles: { fillColor: [247, 248, 253] } };
+    var tbl = function (o) { var t = {}; for (var a in tblBase) t[a] = tblBase[a]; for (var b in o) t[b] = o[b]; return AT(t); };
+    // Artikel nach Gruppen (je Preis eine Zeile)
+    var rows = {};
+    list.forEach(function (o) { o.items.forEach(function (i) {
+      var q = +i.qty || 0; if (!q) return;
+      var kk = ik(i), p = ip(i, o.date), isR = i.p !== undefined && i.p !== null && i.p !== "", rk = kk + "|" + (p === null ? "x" : p) + (isR ? "R" : "");
+      if (isR) hasRP = true;
+      var a = byKey[kk], rr = rows[rk] || (rows[rk] = { key: kk, nr: i.nr || "", name: a ? a.name : i.name, unit: a ? a.unit : (i.einheit || "Kasten"), cat: catI(i), p: p, R: isR, q: 0 });
+      rr.q += q; }); });
+    var rlist = Object.keys(rows).map(function (x) { return rows[x]; });
+    y = section("Artikel nach Gruppen", y + 2);
+    var body = [], tot = 0;
+    ALLCATS.forEach(function (c) {
+      var g = rlist.filter(function (x) { return x.cat === c; }).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.p || 0) - (b.p || 0); });
+      if (!g.length) return;
+      body.push([{ content: c.name, colSpan: 6, styles: { fontStyle: "bold", fillColor: [227, 232, 250], textColor: BLUE } }]);
+      var sub = 0;
+      g.forEach(function (x) {
+        var s2 = x.p === null ? null : x.p * x.q; if (s2 !== null) sub += s2;
+        var note = gm[x.key] && META.groups[gm[x.key]] ? "\nzusammengeführt: " + META.groups[gm[x.key]].name : "";
+        body.push([x.nr, x.name + note, nf(x.q), unitPl(x.unit, x.q), x.p === null ? "Preis fehlt" : eur(x.p) + (x.R ? " *" : ""), s2 === null ? "–" : eur(s2)]);
+      });
+      tot += sub;
+      body.push([{ content: "Summe " + c.name, colSpan: 5, styles: { halign: "right", fontStyle: "bold" } }, { content: eur(sub), styles: { fontStyle: "bold", halign: "right" } }]);
+    });
+    body.push([{ content: "Gesamtsumme", colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: BLUE, textColor: 255 } }, { content: eur(tot), styles: { fontStyle: "bold", halign: "right", fillColor: BLUE, textColor: 255 } }]);
+    y = tbl({ startY: y + 1, head: [["Art.-Nr.", "Artikel", "Menge", "Einheit", "Preis", "Summe"]], body: body,
+      columnStyles: { 0: { cellWidth: 17 }, 2: { halign: "right", cellWidth: 14 }, 3: { cellWidth: 18 }, 4: { halign: "right", cellWidth: 24 }, 5: { halign: "right", cellWidth: 26 } },
+      didParseCell: function (d) { if (d.section === "body" && d.column.index === 4 && d.cell.raw === "Preis fehlt") { d.cell.styles.textColor = [183, 121, 31]; d.cell.styles.fontStyle = "bold"; } } });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
+    var foot = "Hatte ein Artikel im Zeitraum mehrere Preise, steht er je Preis in einer eigenen Zeile." + (hasRP ? " * = Preis laut Rechnung." : "");
+    doc.text(doc.splitTextToSize(foot, W - 2 * M), M, y + 4); y += 10;
+    // Veranstaltungen
+    var evs = {}; list.forEach(function (o) { if (!o.event) return; var v = evs[o.event] || (evs[o.event] = { n: o.event, list: [], bel: [] }); v.list.push(o); if (o.beleg && v.bel.indexOf(o.beleg) < 0) v.bel.push(o.beleg); });
+    var evk = Object.keys(evs);
+    if (evk.length) {
+      y = section("Veranstaltungen", y + 2);
+      var eb = evk.map(function (n) { var v = evs[n], ee = eurOf(v.list); return [n, v.bel.join(", ") || "–", de(v.list[0].date) + (v.list.length > 1 ? " – " + de(v.list[v.list.length - 1].date) : ""), String(v.list.length), nf(kOf(v.list)), nf(fOf(v.list)), eur(ee.eur)]; });
+      eb.push([{ content: "Summe Veranstaltungen", colSpan: 6, styles: { halign: "right", fontStyle: "bold" } }, { content: eur(evEur || eurOf(list.filter(function (o) { return o.event; })).eur), styles: { halign: "right", fontStyle: "bold" } }]);
+      y = tbl({ startY: y + 1, head: [["Veranstaltung", "Beleg-Nr.", "Datum", "Best.", "Kästen", "Fässer", "Summe"]], body: eb, headStyles: { fillColor: GOLD, textColor: [58, 42, 0], fontStyle: "bold" },
+        columnStyles: { 3: { halign: "right", cellWidth: 12 }, 4: { halign: "right", cellWidth: 15 }, 5: { halign: "right", cellWidth: 15 }, 6: { halign: "right", cellWidth: 26 } } }) + 6;
+    }
+    // Jahresbericht: Monate, Gruppen, Top 10, Preisänderungen
+    if (rKind === "year") {
+      y = section("Monatsübersicht", y + 2);
+      var mb = [], mv = [];
+      for (var mi = 0; mi < 12; mi++) {
+        var ml = list.filter(function (o) { return +o.date.slice(5, 7) === mi + 1; }), me = eurOf(ml).eur, mev = eurOf(ml.filter(function (o) { return o.event; })).eur;
+        mv.push([me - mev, mev]); mb.push([MONTHS[mi], String(ml.length), nf(kOf(ml)), nf(fOf(ml)), eur(me - mev), mev ? eur(mev) : "–", eur(me)]);
+      }
+      mb.push([{ content: "Jahr " + r.y, styles: { fontStyle: "bold" } }, { content: String(list.length), styles: { fontStyle: "bold" } }, { content: nf(k), styles: { fontStyle: "bold" } }, { content: nf(f), styles: { fontStyle: "bold" } }, { content: eur(e.eur - evEur), styles: { fontStyle: "bold" } }, { content: evEur ? eur(evEur) : "–", styles: { fontStyle: "bold" } }, { content: eur(e.eur), styles: { fontStyle: "bold" } }]);
+      y = tbl({ startY: y + 1, head: [["Monat", "Best.", "Kästen", "Fässer", "Regulär", "Veranstaltung", "Gesamt"]], body: mb,
+        columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } } }) + 6;
+      // Balkendiagramm
+      if (y > 215) { doc.addPage(); y = 18; }
+      var chH = 48, chW = W - 2 * M, mx = Math.max.apply(null, mv.map(function (x) { return x[0] + x[1]; }).concat(1)), cw = chW / 12;
+      doc.setDrawColor(213, 218, 238); doc.setLineWidth(.2);
+      for (var gl = 0; gl <= 4; gl++) { var gy = y + chH - chH * gl / 4; doc.line(M, gy, M + chW, gy); doc.setFontSize(6.5); doc.setTextColor(GREY[0], GREY[1], GREY[2]); doc.text(shortEur(mx * gl / 4) + " €", M - 1, gy + 1, { align: "right" }); }
+      mv.forEach(function (x, i) {
+        var bx = M + i * cw + cw * .2, bwid = cw * .6, h1 = chH * x[0] / mx, h2 = chH * x[1] / mx;
+        if (h1 > 0) { doc.setFillColor(59, 88, 214); doc.rect(bx, y + chH - h1, bwid, h1, "F"); }
+        if (h2 > 0) { doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]); doc.rect(bx, y + chH - h1 - h2, bwid, h2, "F"); }
+        doc.setFontSize(7); doc.setTextColor(GREY[0], GREY[1], GREY[2]); doc.text(MSHORT[i], bx + bwid / 2, y + chH + 4, { align: "center" });
+      });
+      doc.setFillColor(59, 88, 214); doc.rect(M, y + chH + 7, 3, 3, "F"); doc.text("Regulär", M + 4.5, y + chH + 9.5);
+      doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]); doc.rect(M + 22, y + chH + 7, 3, 3, "F"); doc.text("Veranstaltung", M + 26.5, y + chH + 9.5);
+      y += chH + 16;
+      // Gruppen
+      y = section("Ausgaben nach Gruppe", y);
+      var gs = {}; list.forEach(function (o) { o.items.forEach(function (i) { var p = ip(i, o.date); if (p === null) return; var c = catI(i); gs[c.id] = (gs[c.id] || 0) + p * (+i.qty || 0); }); });
+      var gb = ALLCATS.filter(function (c) { return gs[c.id]; }).sort(function (a, b) { return gs[b.id] - gs[a.id]; }).map(function (c) { return [c.name, eur(gs[c.id]), nf(e.eur ? gs[c.id] / e.eur * 100 : 0, 1) + " %"]; });
+      y = tbl({ startY: y + 1, head: [["Gruppe", "Ausgaben", "Anteil"]], body: gb, columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } } }) + 6;
+      // Top 10
+      y = section("Top 10 Artikel nach Ausgaben", y);
+      var ta = {}; rlist.forEach(function (x) { if (x.p === null) return; var t = ta[x.key] || (ta[x.key] = { name: x.name, unit: x.unit, q: 0, e: 0 }); t.q += x.q; t.e += x.p * x.q; });
+      var tb = Object.keys(ta).map(function (x) { return ta[x]; }).sort(function (a, b) { return b.e - a.e; }).slice(0, 10).map(function (t, i) { return [String(i + 1), t.name, nf(t.q) + " " + unitPl(t.unit, t.q), eur(t.e)]; });
+      y = tbl({ startY: y + 1, head: [["#", "Artikel", "Menge", "Ausgaben"]], body: tb, columnStyles: { 0: { cellWidth: 8 }, 3: { halign: "right" } } }) + 6;
+      // Preisänderungen
+      var pc = [];
+      arts.forEach(function (a) { var ps = pList(a.key); for (var i = 1; i < ps.length; i++) if (ps[i].from >= r.from && ps[i].from <= r.to) pc.push([de(ps[i].from), a.name, eur(ps[i - 1].p), eur(ps[i].p), (ps[i].p >= ps[i - 1].p ? "+" : "−") + nf(Math.abs((ps[i].p - ps[i - 1].p) / ps[i - 1].p * 100), 1) + " %"]); });
+      pc.sort(function (a, b) { return a[0].split(".").reverse().join("").localeCompare(b[0].split(".").reverse().join("")); });
+      y = section("Preisänderungen " + r.y, y);
+      if (pc.length) y = tbl({ startY: y + 1, head: [["Ab", "Artikel", "Vorher", "Neu", "Änderung"]], body: pc, columnStyles: { 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" } } }) + 6;
+      else { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(20, 26, 58); doc.text("Keine Preisänderungen in diesem Jahr erfasst.", M, y + 4); y += 10; }
+    }
+    // Anhang: Bestellungen
+    doc.addPage(); y = section("Anhang: Bestellungen", 18);
+    var ab = list.map(function (o) { var ee = eurOf([o]); return [de(o.date), o.beleg ? "Beleg " + o.beleg : o.orderNo ? "Nr. " + o.orderNo : "–", o.event || (o.source === "E-Mail" ? "E-Mail" : o.source || "manuell"), String(o.items.length), nf(kOf([o])), nf(fOf([o])), ee.eur ? eur(ee.eur) + (ee.miss ? " +" : "") : "–"]; });
+    tbl({ startY: y + 1, head: [["Datum", "Bestell-/Beleg-Nr.", "Art / Veranstaltung", "Pos.", "Kästen", "Fässer", "Summe"]], body: ab,
+      columnStyles: { 3: { halign: "right", cellWidth: 11 }, 4: { halign: "right", cellWidth: 15 }, 5: { halign: "right", cellWidth: 15 }, 6: { halign: "right", cellWidth: 26 } },
+      didParseCell: function (d) { if (d.section === "body" && d.column.index === 2 && list[d.row.index] && list[d.row.index].event) { d.cell.styles.textColor = [150, 100, 10]; d.cell.styles.fontStyle = "bold"; } } });
+    // Fußzeile
+    var n = doc.getNumberOfPages();
+    for (var pg = 1; pg <= n; pg++) {
+      doc.setPage(pg); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
+      doc.setDrawColor(213, 218, 238); doc.setLineWidth(.2); doc.line(M, 284, W - M, 284);
+      doc.text("SV Blau Weiß Etteln · Getränke-Bestellbuch · " + title, M, 289);
+      doc.text("Seite " + pg + " von " + n, W - M, 289, { align: "right" });
+    }
+    var name = "Getraenke-Bericht-" + r.file + (rScope === "evt" ? "-Veranstaltungen" : rScope === "reg" ? "-regulaer" : "") + ".pdf";
+    doc.setProperties({ title: title, author: "SV Blau Weiß Etteln", subject: "Getränke-Bestellbuch" });
+    return { blob: doc.output("blob"), name: name, title: title, doc: doc };
+  }
+
   /* ---------- Start ---------- */
   (function () { var sp = $("splash"), seen = false; try { seen = sessionStorage.getItem("gb-splash") === "1"; sessionStorage.setItem("gb-splash", "1"); } catch (e) {}
     if (seen || reduce) { sp.remove(); return; }
     setTimeout(function () { sp.classList.add("out"); setTimeout(function () { sp.remove(); }, 600); }, 1700); })();
-  function useDemo() { demo = true; orders = demoOrders(); cursor = toDate(orders[orders.length - 1].date); if (!Object.keys(META.arts).length) { META = demoMeta(); metaDemo = true; } }
+  function useDemo() { demo = true; allOrders = demoOrders(); applyScope(); cursor = toDate(allOrders[allOrders.length - 1].date); if (!Object.keys(META.arts).length) { META = demoMeta(); metaDemo = true; } }
   render();
   /* ---------- Daten vom Google-Skript ---------- */
   var API = null; try { API = localStorage.getItem("gb-api"); } catch (e) {}
@@ -1552,7 +1857,7 @@
   function setOrders(list) {
     var real = (list || []).filter(function (o) { return o.date && Array.isArray(o.items); });
     var was = demo; ready = true;
-    if (real.length) { demo = false; if (metaDemo) { META = { arts: {}, groups: {} }; metaDemo = false; } orders = real; if (was || !orders.some(inPeriod)) cursor = toDate(orders[0].date); }
+    if (real.length) { demo = false; if (metaDemo) { META = { arts: {}, groups: {} }; metaDemo = false; } allOrders = real; applyScope(); if (was || !orders.some(inPeriod)) cursor = toDate(allOrders[0].date); }
     else useDemo();
     try { localStorage.setItem("gb-cache", JSON.stringify(real)); localStorage.setItem("gb-stand", new Date().toISOString()); } catch (e) {}
     stand(); render();
@@ -1567,7 +1872,7 @@
   function load(sync) {
     if (!API || loading) return; loading = true; $("addBtn").classList.add("spin");
     apiGet(true).then(function (r) { gotMeta(r); setOrders(r.orders); if (sync) toast("Mails abgerufen"); })
-      .catch(function (e) { ready = true; if (!orders.length) useDemo(); render(); toast(/Schlüssel/.test(e.message) ? "Der Link stimmt nicht – bitte neu verbinden" : "Keine Verbindung – zeige den letzten Stand"); })
+      .catch(function (e) { ready = true; if (!allOrders.length) useDemo(); render(); toast(/Schlüssel/.test(e.message) ? "Der Link stimmt nicht – bitte neu verbinden" : "Keine Verbindung – zeige den letzten Stand"); })
       .then(function () { loading = false; $("addBtn").classList.remove("spin"); });
   }
   $("cSave").addEventListener("click", function () {
@@ -1580,7 +1885,7 @@
   $("cLater").addEventListener("click", function () { $("connect").hidden = true; });
 
   var cached = null; try { cached = JSON.parse(localStorage.getItem("gb-cache") || "null"); } catch (e) {}
-  if (cached && cached.length) { orders = cached; ready = true; cursor = toDate(orders[0].date); if (!orders.some(inPeriod)) cursor = toDate(orders[0].date); } else { ready = true; useDemo(); }
+  if (cached && cached.length) { allOrders = cached; applyScope(); ready = true; cursor = toDate(allOrders[0].date); } else { ready = true; useDemo(); }
   render(); stand();
   if (API) load(false); else setTimeout(function () { $("connect").hidden = false; }, 1900);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(false); });

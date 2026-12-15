@@ -8,6 +8,8 @@
  *  - liefert die Bestellungen an deine App (nur mit deinem geheimen Schlüssel)
  *  - speichert Artikel, Preise (mit „gültig ab“) und zusammengeführte Artikel im Blatt „Artikel“,
  *    damit sie auf jedem Handy gleich sind (Pfand wird nicht berücksichtigt)
+ *  - Bestellungen können einer Veranstaltung (z. B. Turnier) mit Beleg-Nr. zugeordnet werden;
+ *    Positionen dürfen einen Rechnungspreis „p“ (brutto) tragen, der den Listenpreis ersetzt
  *
  * Einrichtung: siehe ANLEITUNG. Kurz: als Web-App bereitstellen, dann „einrichten“ ausführen.
  */
@@ -69,7 +71,12 @@ function doPost(e) {
   if (b.a === 'save' && b.order && b.order.items && b.order.items.length) {
     var o = b.order, id = String(o.id || docId_(o, 'man-' + Date.now()));
     for (var r = 1; r < werte.length; r++) if (werte[r][0] === id) return json_({ ok: true, exists: true, orders: alle_() });
-    sh.appendRow([id, o.date, o.orderNo || '', JSON.stringify(o.items), '', 'manuell', new Date().toISOString()]);
+    kopf_(sh);
+    var quelle = o.source === 'Rechnung' ? 'Rechnung' : 'manuell';
+    sh.appendRow([id, o.date, o.orderNo || '', JSON.stringify(o.items), '', quelle, new Date().toISOString(), String(o.event || '').slice(0, 80), String(o.beleg || '').slice(0, 40)]);
+  } else if (b.a === 'tag' && b.id) {
+    kopf_(sh);
+    for (var t = 1; t < werte.length; t++) if (werte[t][0] === b.id) sh.getRange(t + 1, 8, 1, 2).setValues([[String(b.event || '').slice(0, 80), String(b.beleg || '').slice(0, 40)]]);
   } else if (b.a === 'delete' && b.id) {
     for (var i = werte.length - 1; i >= 1; i--) if (werte[i][0] === b.id) sh.deleteRow(i + 1);
   }
@@ -92,13 +99,18 @@ function tabelle_() {
   return ss.getSheets()[0];
 }
 
+// Spalten H/I (Veranstaltung, Beleg-Nr.) bei Bedarf anlegen
+function kopf_(sh) {
+  if (sh.getRange(1, 8).getValue() !== 'Veranstaltung') sh.getRange(1, 8, 1, 2).setValues([['Veranstaltung', 'Beleg-Nr.']]);
+}
+
 function alle_() {
   var werte = tabelle_().getDataRange().getValues(), out = [];
   for (var r = 1; r < werte.length; r++) {
     var w = werte[r], items = [];
     try { items = JSON.parse(w[3]); } catch (e) {}
     var d = w[1] instanceof Date ? Utilities.formatDate(w[1], 'Europe/Berlin', 'yyyy-MM-dd') : String(w[1]);
-    out.push({ id: String(w[0]), date: d, orderNo: String(w[2] || ''), items: items, source: String(w[5] || '') });
+    out.push({ id: String(w[0]), date: d, orderNo: String(w[2] || ''), items: items, source: String(w[5] || ''), event: String(w[7] || ''), beleg: String(w[8] || '') });
   }
   out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   return out;
