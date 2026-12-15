@@ -6,6 +6,8 @@
  *  - liest jede Stunde deine Octopus-Bestellmails aus Gmail (nur lesen)
  *  - speichert die Bestellungen in einer Google-Tabelle „Getränke-Bestellbuch“
  *  - liefert die Bestellungen an deine App (nur mit deinem geheimen Schlüssel)
+ *  - speichert Artikel, Preise (mit „gültig ab“) und zusammengeführte Artikel im Blatt „Artikel“,
+ *    damit sie auf jedem Handy gleich sind (Pfand wird nicht berücksichtigt)
  *
  * Einrichtung: siehe ANLEITUNG. Kurz: als Web-App bereitstellen, dann „einrichten“ ausführen.
  */
@@ -55,13 +57,14 @@ function mailsAbrufen() {
 function doGet(e) {
   if (!erlaubt_(e.parameter.k)) return json_({ ok: false, error: 'Falscher Schlüssel' });
   if (e.parameter.a === 'sync') mailsAbrufen();
-  return json_({ ok: true, orders: alle_() });
+  return json_({ ok: true, orders: alle_(), meta: metaLesen_() });
 }
 
 function doPost(e) {
   var b = {};
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Ungültige Anfrage' }); }
   if (!erlaubt_(b.k)) return json_({ ok: false, error: 'Falscher Schlüssel' });
+  if (b.a === 'meta' && Array.isArray(b.ops)) return metaAendern_(b.ops);
   var sh = tabelle_(), werte = sh.getDataRange().getValues();
   if (b.a === 'save' && b.order && b.order.items && b.order.items.length) {
     var o = b.order, id = String(o.id || docId_(o, 'man-' + Date.now()));
@@ -125,4 +128,115 @@ function parseMail_(raw, fallbackDate) {
   if (dm) { var y = +dm[3]; if (y < 100) y += 2000; date = iso_(new Date(y, +dm[2] - 1, +dm[1])); }
   var on = t.match(/(?:Octopus ID|Bestell(?:nummer|-?nr\.?|ungsnummer))[\s:|*]*([A-Za-z0-9][A-Za-z0-9./-]{3,}[A-Za-z0-9])/i);
   return { items: items, date: date, orderNo: on ? on[1] : '' };
+}
+
+/* ---------- Artikel & Preise (Blatt „Artikel“) ---------- */
+function metaAendern_(ops) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var m = metaLesen_(), umbenannt = false;
+    ops.slice(0, 60).forEach(function (op) {
+      if (!op) return;
+      if (op.a === 'artRekey' && bestellungenUmschluesseln_(String(op.from || ''), String(op.to || ''))) umbenannt = true;
+      metaOp_(m, op);
+    });
+    metaSchreiben_(m);
+    var out = { ok: true, meta: m };
+    if (umbenannt) out.orders = alle_();
+    return json_(out);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function metaBlatt_() {
+  var ss = tabelle_().getParent(), sh = ss.getSheetByName('Artikel');
+  if (!sh) {
+    sh = ss.insertSheet('Artikel');
+    sh.getRange('A:A').setNumberFormat('@');
+    sh.appendRow(['Schlüssel', 'Daten (JSON)', 'Gespeichert']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function metaLesen_() {
+  var w = metaBlatt_().getDataRange().getValues(), m = { arts: {}, groups: {} };
+  for (var r = 1; r < w.length; r++) {
+    var d = null;
+    try { d = JSON.parse(w[r][1]); } catch (e) { d = null; }
+    if (!d) continue;
+    var k = String(d.key || w[r][0]);
+    if (k.indexOf('grp:') === 0) { d.id = k.slice(4); delete d.key; m.groups[d.id] = d; }
+    else { d.key = k; m.arts[k] = d; }
+  }
+  return m;
+}
+
+function metaSchreiben_(m) {
+  var sh = metaBlatt_(), jetzt = new Date().toISOString(), rows = [];
+  Object.keys(m.arts).forEach(function (k) { rows.push([k, JSON.stringify(m.arts[k]), jetzt]); });
+  Object.keys(m.groups).forEach(function (id) { var g = m.groups[id]; rows.push(['grp:' + id, JSON.stringify({ key: 'grp:' + id, name: g.name, members: g.members }), jetzt]); });
+  var last = sh.getLastRow();
+  if (last > 1) sh.getRange(2, 1, last - 1, 3).clearContent();
+  if (rows.length) {
+    sh.getRange(2, 1, rows.length, 1).setNumberFormat('@');
+    sh.getRange(2, 1, rows.length, 3).setValues(rows);
+  }
+}
+
+// Gleiche Logik wie metaApply() in der App
+function metaOp_(m, op) {
+  var k = String(op.key || ''), DATUM = /^\d{4}-\d{2}-\d{2}$/;
+  function sortiere(r) { r.prices.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; }); }
+  function entferne(keys) { Object.keys(m.groups).forEach(function (id) { m.groups[id].members = (m.groups[id].members || []).filter(function (x) { return keys.indexOf(x) < 0; }); }); }
+  if (op.a === 'artPut' && k) {
+    var r = m.arts[k] || (m.arts[k] = { key: k, prices: [] }), d = op.data || {};
+    ['nr', 'name', 'einheit', 'gebinde', 'cat'].forEach(function (f) { if (d[f] !== undefined && d[f] !== null) r[f] = String(d[f]).slice(0, 120); });
+    if (d.custom !== undefined) r.custom = !!d.custom;
+  } else if (op.a === 'artDel' && k) {
+    delete m.arts[k]; entferne([k]);
+  } else if (op.a === 'priceAdd' && k && DATUM.test(String(op.from)) && isFinite(op.p) && +op.p >= 0) {
+    var r2 = m.arts[k] || (m.arts[k] = { key: k, prices: [] });
+    r2.prices = (r2.prices || []).filter(function (x) { return x.from !== op.from; });
+    r2.prices.push({ from: String(op.from), p: Math.round(+op.p * 100) / 100 });
+    sortiere(r2);
+  } else if (op.a === 'priceDel' && m.arts[k]) {
+    m.arts[k].prices = (m.arts[k].prices || []).filter(function (x) { return x.from !== op.from; });
+  } else if (op.a === 'groupPut') {
+    var mem = (op.members || []).map(String), id = String(op.id || ('g' + Date.now().toString(36)));
+    entferne(mem);
+    m.groups[id] = { id: id, name: String(op.name || '').slice(0, 120), members: mem };
+  } else if (op.a === 'groupDel') {
+    delete m.groups[String(op.id)];
+  } else if (op.a === 'artRekey') {
+    var f = String(op.from || ''), t = String(op.to || '');
+    if (f && t && f !== t && m.arts[f]) {
+      var src = m.arts[f], dst = m.arts[t];
+      if (!dst) { dst = m.arts[t] = JSON.parse(JSON.stringify(src)); dst.key = t; dst.nr = t; }
+      else { dst.prices = dst.prices || []; (src.prices || []).forEach(function (p) { if (!dst.prices.some(function (x) { return x.from === p.from; })) dst.prices.push(p); }); sortiere(dst); }
+      delete m.arts[f];
+      Object.keys(m.groups).forEach(function (gid) { m.groups[gid].members = m.groups[gid].members.map(function (x) { return x === f ? t : x; }); });
+    }
+  }
+  Object.keys(m.groups).forEach(function (gid) {
+    var g = m.groups[gid];
+    g.members = (g.members || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (g.members.length < 2) delete m.groups[gid];
+  });
+}
+
+// Eigener Artikel bekommt nachträglich eine Artikel-Nr.: von Hand eingetragene Bestellungen mitziehen
+function bestellungenUmschluesseln_(f, t) {
+  if (!f || !t || f === t) return false;
+  var sh = tabelle_(), werte = sh.getDataRange().getValues(), geaendert = false;
+  for (var r = 1; r < werte.length; r++) {
+    var items = [];
+    try { items = JSON.parse(werte[r][3]); } catch (e) { continue; }
+    var hit = false;
+    items.forEach(function (i) { if (String(i.nr) === f) { i.nr = t; hit = true; } });
+    if (hit) { sh.getRange(r + 1, 4).setValue(JSON.stringify(items)); geaendert = true; }
+  }
+  return geaendert;
 }
