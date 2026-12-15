@@ -1705,7 +1705,7 @@
     var AT = function (o) { if (window.autoTable) window.autoTable(doc, o); else doc.autoTable(o); return doc.lastAutoTable.finalY; };
     var r = rRange(), list = rOrders(r.from, r.to, rScope), arts = catalog(), byKey = {}, gm = groupOf();
     arts.forEach(function (a) { byKey[a.key] = a; });
-    var e = eurOf(list), k = kOf(list), f = fOf(list), l = lOf(list), hasRP = false;
+    var e = eurOf(list), k = kOf(list), f = fOf(list), l = lOf(list);
     var de = function (s2) { return fmt(s2).split(".").map(function (x, i) { return i < 2 && x.length < 2 ? "0" + x : x; }).join("."); };
     var money = function (v) { return v === null || v === undefined ? "–" : eur(v); };
     var unitPl = function (u, q) { return q === 1 ? u : u === "Kasten" ? "Kästen" : u === "Fass" ? "Fässer" : u === "Flasche" ? "Flaschen" : u === "Kiste" ? "Kisten" : u; };
@@ -1740,37 +1740,59 @@
     var section = function (t, yy) { if (yy > 255) { doc.addPage(); yy = 18; } doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]); doc.text(t, M, yy); return yy + 3; };
     var tblBase = { margin: { left: M, right: M, top: 16, bottom: 16 }, styles: { font: "helvetica", fontSize: 8.6, cellPadding: 1.6, textColor: [20, 26, 58], lineColor: [213, 218, 238], lineWidth: .1 }, headStyles: { fillColor: BLUE, textColor: 255, fontStyle: "bold" }, alternateRowStyles: { fillColor: [247, 248, 253] } };
     var tbl = function (o) { var t = {}; for (var a in tblBase) t[a] = tblBase[a]; for (var b in o) t[b] = o[b]; return AT(t); };
-    // Artikel nach Gruppen (je Preis eine Zeile)
-    var rows = {};
+    // Artikel nach Gruppen: je Artikel eine Zeile (Bestellungen + Veranstaltungen zusammen)
+    var rows = {}, srcName = function (o) { return o.event ? o.event + (o.beleg ? " (Beleg " + o.beleg + ")" : "") : "Bestellungen"; };
     list.forEach(function (o) { o.items.forEach(function (i) {
       var q = +i.qty || 0; if (!q) return;
-      var kk = ik(i), p = ip(i, o.date), isR = i.p !== undefined && i.p !== null && i.p !== "", rk = kk + "|" + (p === null ? "x" : p) + (isR ? "R" : "");
-      if (isR) hasRP = true;
-      var a = byKey[kk], rr = rows[rk] || (rows[rk] = { key: kk, nr: i.nr || "", name: a ? a.name : i.name, unit: a ? a.unit : (i.einheit || "Kasten"), cat: catI(i), p: p, R: isR, q: 0 });
-      rr.q += q; }); });
+      var kk = ik(i), p = ip(i, o.date), a = byKey[kk];
+      var rr = rows[kk] || (rows[kk] = { key: kk, nr: i.nr || "", name: a ? a.name : i.name, unit: a ? a.unit : (i.einheit || "Kasten"), cat: catI(i), q: 0, qp: 0, e: 0, prices: [], src: {} });
+      rr.q += q; if (p !== null) { rr.qp += q; rr.e += p * q; if (rr.prices.indexOf(p) < 0) rr.prices.push(p); }
+      var sn = srcName(o), sr = rr.src[sn] || (rr.src[sn] = { n: sn, ev: !!o.event, q: 0, qp: 0, e: 0, prices: [], first: o.date });
+      sr.q += q; if (p !== null) { sr.qp += q; sr.e += p * q; if (sr.prices.indexOf(p) < 0) sr.prices.push(p); }
+    }); });
     var rlist = Object.keys(rows).map(function (x) { return rows[x]; });
+    var priceTxt = function (x) { if (!x.qp) return "Preis fehlt"; if (x.prices.length === 1) return eur(x.prices[0]); return "Ø " + eur(x.e / x.qp); };
+    var sumTxt = function (x) { return x.qp ? eur(x.e) + (x.qp < x.q ? " +" : "") : "–"; };
     y = section("Artikel nach Gruppen", y + 2);
-    var body = [], tot = 0;
+    var body = [], tot = 0, hasAvg = false, hasPart = false;
     ALLCATS.forEach(function (c) {
-      var g = rlist.filter(function (x) { return x.cat === c; }).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.p || 0) - (b.p || 0); });
+      var g = rlist.filter(function (x) { return x.cat === c; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
       if (!g.length) return;
       body.push([{ content: c.name, colSpan: 6, styles: { fontStyle: "bold", fillColor: [227, 232, 250], textColor: BLUE } }]);
       var sub = 0;
       g.forEach(function (x) {
-        var s2 = x.p === null ? null : x.p * x.q; if (s2 !== null) sub += s2;
+        sub += x.e; if (x.prices.length > 1) hasAvg = true; if (x.qp && x.qp < x.q) hasPart = true;
         var note = gm[x.key] && META.groups[gm[x.key]] ? "\nzusammengeführt: " + META.groups[gm[x.key]].name : "";
-        body.push([x.nr, x.name + note, nf(x.q), unitPl(x.unit, x.q), x.p === null ? "Preis fehlt" : eur(x.p) + (x.R ? " *" : ""), s2 === null ? "–" : eur(s2)]);
+        body.push([x.nr, x.name + note, nf(x.q), unitPl(x.unit, x.q), priceTxt(x), sumTxt(x)]);
       });
       tot += sub;
       body.push([{ content: "Summe " + c.name, colSpan: 5, styles: { halign: "right", fontStyle: "bold" } }, { content: eur(sub), styles: { fontStyle: "bold", halign: "right" } }]);
     });
     body.push([{ content: "Gesamtsumme", colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: BLUE, textColor: 255 } }, { content: eur(tot), styles: { fontStyle: "bold", halign: "right", fillColor: BLUE, textColor: 255 } }]);
+    var warnCell = function (d) { if (d.section === "body" && d.column.index === 4 && d.cell.raw === "Preis fehlt") { d.cell.styles.textColor = [183, 121, 31]; d.cell.styles.fontStyle = "bold"; } };
     y = tbl({ startY: y + 1, head: [["Art.-Nr.", "Artikel", "Menge", "Einheit", "Preis", "Summe"]], body: body,
-      columnStyles: { 0: { cellWidth: 17 }, 2: { halign: "right", cellWidth: 14 }, 3: { cellWidth: 18 }, 4: { halign: "right", cellWidth: 24 }, 5: { halign: "right", cellWidth: 26 } },
-      didParseCell: function (d) { if (d.section === "body" && d.column.index === 4 && d.cell.raw === "Preis fehlt") { d.cell.styles.textColor = [183, 121, 31]; d.cell.styles.fontStyle = "bold"; } } });
+      columnStyles: { 0: { cellWidth: 17 }, 2: { halign: "right", cellWidth: 14 }, 3: { cellWidth: 18 }, 4: { halign: "right", cellWidth: 24 }, 5: { halign: "right", cellWidth: 26 } }, didParseCell: warnCell });
     doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
-    var foot = "Hatte ein Artikel im Zeitraum mehrere Preise, steht er je Preis in einer eigenen Zeile." + (hasRP ? " * = Preis laut Rechnung." : "");
-    doc.text(doc.splitTextToSize(foot, W - 2 * M), M, y + 4); y += 10;
+    var foot = "Menge und Summe je Artikel enthalten alle Bestellungen und Veranstaltungen des Zeitraums. Die Herkunft steht in der Aufschlüsselung darunter." + (hasAvg ? " Ø = Durchschnittspreis, wenn im Zeitraum mehrere Preise galten." : "") + (hasPart ? " + = ein Teil der Menge hat keinen Preis." : "");
+    var fl = doc.splitTextToSize(foot, W - 2 * M); doc.text(fl, M, y + 4); y += 4 + fl.length * 3.6 + 4;
+    // Aufschlüsselung: woher kommen die Mengen?
+    y = section("Aufschlüsselung nach Herkunft", y + 2);
+    var hb = [];
+    ALLCATS.forEach(function (c) {
+      rlist.filter(function (x) { return x.cat === c; }).sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (x) {
+        var ss = Object.keys(x.src).map(function (n) { return x.src[n]; }).sort(function (a, b) { return (a.ev ? 1 : 0) - (b.ev ? 1 : 0) || a.first.localeCompare(b.first); });
+        ss.forEach(function (sr, i) { hb.push({ ev: sr.ev, first: i === 0, row: [i === 0 ? x.name : "", sr.n, nf(sr.q) + " " + unitPl(x.unit, sr.q), priceTxt(sr), sumTxt(sr)] }); });
+      });
+    });
+    y = tbl({ startY: y + 1, head: [["Artikel", "Herkunft", "Menge", "Preis", "Summe"]], body: hb.map(function (h) { return h.row; }),
+      alternateRowStyles: {}, columnStyles: { 0: { cellWidth: 58 }, 2: { halign: "right", cellWidth: 24 }, 3: { halign: "right", cellWidth: 22 }, 4: { halign: "right", cellWidth: 24 } },
+      didParseCell: function (d) {
+        if (d.section !== "body") return; var h = hb[d.row.index]; if (!h) return;
+        if (d.column.index === 0) d.cell.styles.fontStyle = "bold";
+        if (d.column.index === 1 && h.ev) { d.cell.styles.textColor = [150, 100, 10]; d.cell.styles.fontStyle = "bold"; }
+        if (d.column.index === 3 && d.cell.raw === "Preis fehlt") { d.cell.styles.textColor = [183, 121, 31]; d.cell.styles.fontStyle = "bold"; }
+      },
+      willDrawCell: function (d) { if (d.section === "body" && hb[d.row.index] && hb[d.row.index].first && d.row.index > 0) { doc.setDrawColor(150, 160, 200); doc.setLineWidth(.35); doc.line(d.cell.x, d.cell.y, d.cell.x + d.cell.width, d.cell.y); } } }) + 6;
     // Veranstaltungen
     var evs = {}; list.forEach(function (o) { if (!o.event) return; var v = evs[o.event] || (evs[o.event] = { n: o.event, list: [], bel: [] }); v.list.push(o); if (o.beleg && v.bel.indexOf(o.beleg) < 0) v.bel.push(o.beleg); });
     var evk = Object.keys(evs);
@@ -1813,7 +1835,7 @@
       y = tbl({ startY: y + 1, head: [["Gruppe", "Ausgaben", "Anteil"]], body: gb, columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } } }) + 6;
       // Top 10
       y = section("Top 10 Artikel nach Ausgaben", y);
-      var ta = {}; rlist.forEach(function (x) { if (x.p === null) return; var t = ta[x.key] || (ta[x.key] = { name: x.name, unit: x.unit, q: 0, e: 0 }); t.q += x.q; t.e += x.p * x.q; });
+      var ta = {}; rlist.forEach(function (x) { if (!x.qp) return; ta[x.key] = { name: x.name, unit: x.unit, q: x.q, e: x.e }; });
       var tb = Object.keys(ta).map(function (x) { return ta[x]; }).sort(function (a, b) { return b.e - a.e; }).slice(0, 10).map(function (t, i) { return [String(i + 1), t.name, nf(t.q) + " " + unitPl(t.unit, t.q), eur(t.e)]; });
       y = tbl({ startY: y + 1, head: [["#", "Artikel", "Menge", "Ausgaben"]], body: tb, columnStyles: { 0: { cellWidth: 8 }, 3: { halign: "right" } } }) + 6;
       // Preisänderungen
