@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Getränke">
@@ -494,6 +494,9 @@
   .chk-list li small { display: block; color: var(--muted); font-weight: 600; font-size: .72rem; }
   .btn.small { padding: 7px 11px; font-size: .78rem; border-radius: 10px; }
   .btn.wide { width: 100%; }
+  /* kein Zoomen (Doppeltipp/Finger) */
+  html, body, button, a, label, input { touch-action: manipulation; } html { -webkit-text-size-adjust: 100%; }
+  input, select, textarea { font-size: max(16px, 1em); }
 
   /* Lieferschein */
   .tag.lsok { background: var(--ok-soft); color: var(--ok); }
@@ -1990,6 +1993,10 @@
   });
   $("lsSheet").addEventListener("input", function (e) { var inp = e.target.closest("[data-lsq]"); if (!inp) return; var r2 = lsRowsCur[+inp.dataset.lsq]; r2.g = Math.max(0, parseInt(inp.value, 10) || 0); var li = inp.closest("li"); li.classList.remove("warnrow"); li.classList.toggle("diffrow", r2.g !== r2.b && r2.st !== "extra"); });
   $("orders").addEventListener("click", function (e) { var b = e.target.closest("[data-lsedit]"); if (b) { if (!lsState || lsState.id !== b.dataset.lsedit) lsState = null; openLs(b.dataset.lsedit); } });
+
+  /* Zoomen verhindern: Finger-Zoom (iOS-Gesten); Doppeltipp-Zoom ist per CSS (touch-action) aus */
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   /* ---------- Start ---------- */
   (function () { var sp = $("splash"), seen = false; try { seen = sessionStorage.getItem("gb-splash") === "1"; sessionStorage.setItem("gb-splash", "1"); } catch (e) {}
