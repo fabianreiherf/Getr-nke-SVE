@@ -1334,7 +1334,7 @@
   function curPrice(k) { return priceAt(k, iso(new Date())); }
   // Preis einer Position: Rechnungspreis (falls hinterlegt), sonst Preisliste am Bestelltag
   function ip(i, date) { return i.p !== undefined && i.p !== null && i.p !== "" && isFinite(i.p) ? +i.p : priceAt(ik(i), date); }
-  function eurOf(list) { var s = 0, miss = 0, kq = 0, ke = 0; list.forEach(function (o) { o.items.forEach(function (i) { var p = ip(i, o.date), q = +i.qty || 0; if (!q) return; if (p === null) miss++; else { s += p * q; if (!isFass(i)) { kq += q; ke += p * q; } } }); }); return { eur: s, miss: miss, perK: kq ? ke / kq : 0 }; }
+  function eurOf(list) { var s = 0, miss = 0, kq = 0, ke = 0, ma = {}; list.forEach(function (o) { o.items.forEach(function (i) { var p = ip(i, o.date), q = +i.qty || 0; if (!q) return; if (p === null) { miss++; ma[ik(i)] = 1; } else { s += p * q; if (!isFass(i)) { kq += q; ke += p * q; } } }); }); return { eur: s, miss: miss, missArts: Object.keys(ma).length, perK: kq ? ke / kq : 0 }; }
   function groupOf() { var g = {}; Object.keys(META.groups).forEach(function (id) { (META.groups[id].members || []).forEach(function (k) { g[k] = id; }); }); return g; }
   function sk(k, gm) { return gm[k] ? "grp:" + gm[k] : k; }
   function hasPrices() { return Object.keys(META.arts).some(function (k) { return META.arts[k] && META.arts[k].prices && META.arts[k].prices.length; }); }
@@ -1452,7 +1452,7 @@
     count("eK2", ks.length ? ks.reduce(function (a, x) { return a + by[x]; }, 0) / ks.length : 0, 0, " €");
     count("eK3", e.perK, 2, " €");
     var mi = $("eMiss");
-    if (e.miss) { mi.hidden = false; mi.innerHTML = '<i>!</i><span>' + e.miss + (e.miss === 1 ? " Position hat" : " Positionen haben") + ' noch keinen Preis und ' + (e.miss === 1 ? "fehlt" : "fehlen") + ' in der Summe.</span><u>Eintragen</u>'; }
+    if (e.miss) { mi.hidden = false; mi.innerHTML = '<i>!</i><span>' + e.missArts + (e.missArts === 1 ? " Artikel hat" : " Artikel haben") + ' noch keinen Preis und ' + (e.missArts === 1 ? "fehlt" : "fehlen") + ' in der Summe.</span><u>Eintragen</u>'; }
     else mi.hidden = true;
     renderEurChart();
   }
@@ -1748,7 +1748,7 @@
     document.querySelectorAll("#rScope button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.s === rScope); });
     $("rMonthF").hidden = rKind !== "month"; $("rYearF").hidden = rKind !== "year";
     var r = rRange(), list = rOrders(r.from, r.to, rScope), e = eurOf(list);
-    $("rInfo").innerHTML = list.length ? r.label + ": " + list.length + (list.length === 1 ? " Bestellung" : " Bestellungen") + " · " + eur(e.eur) + "<small>" + SCOPE_TXT[rScope] + " · brutto, ohne Pfand" + (e.miss ? " · " + e.miss + " Positionen ohne Preis" : "") + "</small>" : r.label + ": keine Bestellungen<small>" + SCOPE_TXT[rScope] + "</small>";
+    $("rInfo").innerHTML = list.length ? r.label + ": " + list.length + (list.length === 1 ? " Bestellung" : " Bestellungen") + " · " + eur(e.eur) + "<small>" + SCOPE_TXT[rScope] + " · brutto, ohne Pfand" + (e.miss ? " · " + e.missArts + " Artikel ohne Preis" : "") + "</small>" : r.label + ": keine Bestellungen<small>" + SCOPE_TXT[rScope] + "</small>";
     $("rGo").disabled = !list.length; $("rOut").innerHTML = "";
   }
   document.addEventListener("click", function (e) { if (e.target.closest("[data-report]")) openReport(); });
@@ -1834,7 +1834,7 @@
     notes.push(pe > 0 ? "Vergleich " + pr.t + ": " + eur(pe) + " – Veränderung " + (e.eur >= pe ? "+" : "−") + eur(Math.abs(e.eur - pe)) + " (" + (e.eur >= pe ? "+" : "−") + nf(Math.abs((e.eur - pe) / pe * 100), 1) + " %)" : "Vergleich " + pr.t + ": keine Ausgaben erfasst");
     if (rScope === "all" && evEur > 0) notes.push("Davon Veranstaltungen: " + eur(evEur) + " · regulär: " + eur(e.eur - evEur));
     if (list.length) notes.push("Ø je Bestellung: " + eur(e.eur / list.length) + (e.perK ? " · Ø Preis je Kasten: " + eur(e.perK) : ""));
-    if (e.miss) notes.push(e.miss + (e.miss === 1 ? " Position hat" : " Positionen haben") + " keinen Preis und " + (e.miss === 1 ? "ist" : "sind") + " in den Summen nicht enthalten.");
+    if (e.miss) notes.push(e.missArts + (e.missArts === 1 ? " Artikel hat" : " Artikel haben") + " keinen Preis und " + (e.missArts === 1 ? "ist" : "sind") + " in den Summen nicht enthalten.");
     doc.setFont("helvetica", "normal"); doc.setFontSize(9.2); doc.setTextColor.apply(doc, INK);
     notes.forEach(function (n) { var ls = doc.splitTextToSize(n, W - 2 * M); doc.text(ls, M, y); y += ls.length * 4.6; });
     y += 5;
