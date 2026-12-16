@@ -502,8 +502,9 @@
   .tag.lsok { background: var(--ok-soft); color: var(--ok); }
   .tag.lsdiff { background: var(--warn-soft); color: var(--warn); }
   tr.lsno td { color: var(--muted); }
-  tr.lsno td small.rp { color: var(--warn); }
-  tr.lsch td b { color: var(--warn); }
+  tr.lsno td small.rp, tr.lsch td small.rp { color: var(--lsbad); }
+  tr.lsok td:nth-child(4) b { color: var(--lsgood); }
+  tr.lsno td:nth-child(4) b, tr.lsch td:nth-child(4) b { color: var(--lsbad); }
   .lsbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .lsbtn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .lsbtn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linejoin: round; }
@@ -512,9 +513,15 @@
   .lslist li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center; background: var(--field); border-radius: 12px; padding: 9px 10px; border-left: 4px solid transparent; transition: border-color .25s, background .25s; }
   .lslist li .ln b { display: block; font-size: .86rem; overflow-wrap: anywhere; }
   .lslist li .ln small { display: block; font-size: .7rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  :root { --lsgood: #1f9d55; --lsbad: #d63a3a; }
+  .lslist li.okrow { border-left-color: var(--lsgood); background: rgba(31,157,85,.12); }
+  .lslist li.badrow { border-left-color: var(--lsbad); background: rgba(214,58,58,.12); }
   .lslist li.warnrow { border-left-color: var(--warn); background: var(--warn-soft); }
-  .lslist li.diffrow { border-left-color: var(--accent); }
-  .lslist li.extrarow { border-left-color: var(--c-evt); }
+  .lslist li.okrow .lsstep input { border-color: var(--lsgood); color: var(--lsgood); }
+  .lslist li.badrow .lsstep input { border-color: var(--lsbad); color: var(--lsbad); }
+  .lslist li .ln small em { font-style: normal; font-weight: 800; color: var(--lsbad); }
+  .lslegend { display: flex; gap: 12px; flex-wrap: wrap; font-size: .72rem; font-weight: 700; color: var(--muted); }
+  .lslegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .lsstep { display: inline-flex; align-items: center; gap: 4px; }
   .lsstep button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--surface); display: grid; place-items: center; }
   .lsstep button svg { width: 14px; height: 14px; stroke: var(--fg); stroke-width: 2.6; fill: none; stroke-linecap: round; }
@@ -1894,7 +1901,7 @@
   function lsTable(o) {
     return '<div class="tbl"><table><thead><tr><th>Art.-Nr.</th><th>Artikel</th><th class="n">Bestellt</th><th class="n">Geliefert</th><th class="n">Euro</th></tr></thead><tbody>' +
       lsRows(o).map(function (r2) {
-        var pr = ip(r2.item, o.date), cls = r2.g === r2.b ? "" : r2.g === 0 ? ' class="lsno"' : ' class="lsch"';
+        var pr = ip(r2.item, o.date), cls = r2.g === r2.b ? ' class="lsok"' : r2.g === 0 ? ' class="lsno"' : ' class="lsch"';
         return '<tr' + cls + '><td class="nr">' + esc(r2.nr) + '</td><td>' + esc(r2.name) + (r2.g === 0 ? '<small class="rp">nicht geliefert</small>' : r2.b === 0 ? '<small class="rp">zusätzlich geliefert</small>' : "") + '</td><td class="n">' + r2.b + '</td><td class="n"><b>' + r2.g + '</b></td><td class="n">' + (!r2.g ? "–" : pr === null ? '<span class="nop">fehlt</span>' : eur(pr * r2.g)) + '</td></tr>';
       }).join("") + '</tbody></table></div><p class="hint" style="font-size:.74rem">Statistik und PDF rechnen mit den gelieferten Mengen.</p>';
   }
@@ -1928,7 +1935,7 @@
       lsShrink(files[i]).then(function (data) { return apiPost({ a: "lsUpload", id: id, data: data }); }).then(function (r) {
         if (!r.ls) throw new Error("alt");
         var o = allOrders.filter(function (x) { return x.id === id; })[0]; if (o) o.photos = r.photos;
-        (r.found || []).forEach(function (f) { var c2 = st.found[f.nr] || (st.found[f.nr] = { qty: 0, unsicher: false, name: f.name }); c2.qty += f.qty; if (f.unsicher) c2.unsicher = true; });
+        (r.found || []).forEach(function (f) { var c2 = st.found[f.nr] || (st.found[f.nr] = { qty: 0, unsicher: false, name: f.name }); c2.qty += f.qty; if (f.unsicher) c2.unsicher = true; if (f.nichtLieferbar) c2.nichtLieferbar = true; });
         st.text += (st.text ? "\n\n— Seite " + (i + 1) + " —\n" : "") + (r.text || ""); if (r.ocrError) st.ocrErr = r.ocrError; st.n++;
         step(i + 1);
       }).catch(function (err) {
@@ -1946,7 +1953,7 @@
     orig.forEach(function (i) {
       var k = ik(i); if (seen[k]) { seen[k].b += +i.qty || 0; return; }
       var f = found && found[String(i.nr)], r2 = { key: k, nr: i.nr, name: i.name, item: i, b: +i.qty || 0 };
-      if (found) { if (f && !f.unsicher) { r2.g = Math.max(0, f.qty); r2.st = "ocr"; } else if (f) { r2.g = null; r2.st = "unsicher"; } else { r2.g = null; r2.st = "fehlt"; } }
+      if (found) { if (f && f.nichtLieferbar) { r2.g = 0; r2.st = "nl"; } else if (f && !f.unsicher) { r2.g = Math.max(0, f.qty); r2.st = "ocr"; } else if (f) { r2.g = null; r2.st = "unsicher"; } else { r2.g = null; r2.st = "fehlt"; } }
       else { r2.g = o.ordered ? (cur[k] || 0) : null; r2.st = "manuell"; }
       seen[k] = r2; rows.push(r2);
     });
@@ -1957,13 +1964,13 @@
     });
     if (!found && o.ordered) o.items.forEach(function (i) { var k = ik(i); if (!seen[k] && !rows.some(function (r2) { return r2.key === k; })) rows.push({ key: k, nr: i.nr, name: i.name, item: i, b: 0, g: +i.qty || 0, st: "extra" }); });
     lsRowsCur = rows; lsIdCur = id;
-    var d = toDate(o.date), stTxt = { ocr: "erkannt", unsicher: "Menge nicht erkannt – bitte prüfen", fehlt: "auf dem Foto nicht gefunden – bitte prüfen", extra: "nicht bestellt, aber geliefert", manuell: "" };
+    var d = toDate(o.date), stTxt = { nl: "<em>nicht lieferbar laut Lieferschein</em>", ocr: "erkannt", unsicher: "Menge nicht erkannt – bitte prüfen", fehlt: "auf dem Foto nicht gefunden – bitte prüfen", extra: "nicht bestellt, aber geliefert", manuell: "" };
     var unsure = rows.filter(function (r2) { return r2.st === "unsicher" || r2.st === "fehlt"; }).length;
     $("lsBody").innerHTML = '<p class="hint">Bestellung vom ' + d.getDate() + ". " + MONTHS[d.getMonth()] + " " + d.getFullYear() + (o.orderNo ? " · Nr. " + esc(o.orderNo) : "") + '</p>' +
-      (found ? '<div class="rinfo">' + (lsState.ocrErr ? "Texterkennung hat nicht geklappt – bitte die Mengen von Hand eintragen." : rows.filter(function (r2) { return r2.st === "ocr"; }).length + " von " + orig.length + " Artikeln auf dem Foto erkannt.") + (unsure ? "<small>" + unsure + (unsure === 1 ? " Artikel ist" : " Artikel sind") + " orange markiert: Menge bitte mit dem Lieferschein vergleichen. Vorausgefüllt ist die bestellte Menge.</small>" : "<small>Bitte kurz mit dem Lieferschein vergleichen.</small>") + '</div>' : '<div class="rinfo">Trag die tatsächlich gelieferten Mengen ein.<small>Nicht gelieferte Artikel auf 0 setzen.</small></div>') +
-      '<ul class="lslist">' + rows.map(function (r2, i) {
+      (found ? '<div class="rinfo">' + (lsState.ocrErr ? "Texterkennung hat nicht geklappt – bitte die Mengen von Hand eintragen." : rows.filter(function (r2) { return r2.st === "ocr" || r2.st === "nl"; }).length + " von " + orig.length + " Artikeln auf dem Foto erkannt.") + (unsure ? "<small>" + unsure + (unsure === 1 ? " Artikel ist" : " Artikel sind") + " orange markiert: Menge bitte mit dem Lieferschein vergleichen. Vorausgefüllt ist die bestellte Menge.</small>" : "<small>Bitte kurz mit dem Lieferschein vergleichen.</small>") + '</div>' : '<div class="rinfo">Trag die tatsächlich gelieferten Mengen ein.<small>Nicht gelieferte Artikel auf 0 setzen.</small></div>') +
+      '<div class="lslegend"><span><i style="background:var(--lsgood)"></i>passt</span><span><i style="background:var(--lsbad)"></i>weicht ab</span>' + (unsure ? '<span><i style="background:var(--warn)"></i>bitte prüfen</span>' : "") + '</div><ul class="lslist">' + rows.map(function (r2, i) {
         var diff = r2.g !== r2.b;
-        return '<li class="' + (r2.st === "unsicher" || r2.st === "fehlt" ? "warnrow" : r2.st === "extra" ? "extrarow" : diff ? "diffrow" : "") + '"><span class="ln"><b>' + esc(r2.name) + '</b><small>Nr. ' + esc(r2.nr) + ' · bestellt ' + r2.b + (stTxt[r2.st] ? " · " + stTxt[r2.st] : "") + '</small></span>' +
+        return '<li class="' + lsCls(r2) + '"><span class="ln"><b>' + esc(r2.name) + '</b><small>Nr. ' + esc(r2.nr) + ' · bestellt ' + r2.b + (stTxt[r2.st] ? " · " + stTxt[r2.st] : "") + '</small></span>' +
           '<span class="step lsstep"><button type="button" class="minus" data-lsm="' + i + '" aria-label="weniger"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><input type="number" inputmode="numeric" min="0" value="' + r2.g + '" data-lsq="' + i + '" aria-label="geliefert"><button type="button" class="plus" data-lsp="' + i + '" aria-label="mehr"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></li>';
       }).join("") + '</ul>' +
       (found && lsState.text ? '<details class="lstext"><summary>Erkannten Text anzeigen</summary><pre>' + esc(lsState.text) + '</pre></details>' : "") +
@@ -1972,11 +1979,13 @@
     $("lsSheet").hidden = false; $("lsSheet").querySelector(".sheet-card").scrollTop = 0;
   }
   var lsRowsCur = [], lsIdCur = null;
+  // grün = gelieferte Menge passt zur Bestellung, rot = weicht ab, orange = noch prüfen (nicht/unklar erkannt)
+  function lsCls(r2) { if (!r2.touched && (r2.st === "unsicher" || r2.st === "fehlt")) return "warnrow"; return r2.g === r2.b ? "okrow" : "badrow"; }
   $("lsClose").addEventListener("click", function () { $("lsSheet").hidden = true; });
   $("lsSheet").addEventListener("click", function (e) {
     if (e.target === $("lsSheet")) { $("lsSheet").hidden = true; return; }
     var t = e.target.closest("button"); if (!t) return;
-    var setQ = function (i, v) { var r2 = lsRowsCur[i]; r2.g = Math.max(0, v); var inp = $("lsBody").querySelector('[data-lsq="' + i + '"]'); inp.value = r2.g; var li = inp.closest("li"); li.classList.remove("warnrow"); li.classList.toggle("diffrow", r2.g !== r2.b && r2.st !== "extra"); };
+    var setQ = function (i, v) { var r2 = lsRowsCur[i]; r2.g = Math.max(0, v); r2.touched = true; var inp = $("lsBody").querySelector('[data-lsq="' + i + '"]'); inp.value = r2.g; inp.closest("li").className = lsCls(r2); };
     if (t.dataset.lsm) setQ(+t.dataset.lsm, lsRowsCur[+t.dataset.lsm].g - 1);
     else if (t.dataset.lsp) setQ(+t.dataset.lsp, lsRowsCur[+t.dataset.lsp].g + 1);
     else if (t.id === "lsSave" || t.id === "lsReset") {
@@ -1991,7 +2000,7 @@
       }).catch(function () { t.disabled = false; toast("Speichern hat nicht geklappt – bist du online?"); });
     }
   });
-  $("lsSheet").addEventListener("input", function (e) { var inp = e.target.closest("[data-lsq]"); if (!inp) return; var r2 = lsRowsCur[+inp.dataset.lsq]; r2.g = Math.max(0, parseInt(inp.value, 10) || 0); var li = inp.closest("li"); li.classList.remove("warnrow"); li.classList.toggle("diffrow", r2.g !== r2.b && r2.st !== "extra"); });
+  $("lsSheet").addEventListener("input", function (e) { var inp = e.target.closest("[data-lsq]"); if (!inp) return; var r2 = lsRowsCur[+inp.dataset.lsq]; r2.g = Math.max(0, parseInt(inp.value, 10) || 0); r2.touched = true; inp.closest("li").className = lsCls(r2); });
   $("orders").addEventListener("click", function (e) { var b = e.target.closest("[data-lsedit]"); if (b) { if (!lsState || lsState.id !== b.dataset.lsedit) lsState = null; openLs(b.dataset.lsedit); } });
 
   /* Zoomen verhindern: Finger-Zoom (iOS-Gesten); Doppeltipp-Zoom ist per CSS (touch-action) aus */

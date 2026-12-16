@@ -313,32 +313,50 @@ function ocr_(blob) {
 // Fehlende Ziffern (z. B. „01607“ statt „401607“) werden über die bestellten Artikel ergänzt. Rückgabe: „4- Fass“.
 function lieferscheinLesen_(text, bestellt) {
   bestellt = (bestellt || []).map(String);
-  var summe = {}, reihe = [], warte = [], EINHEIT = '(Fass|F[äa]sser|Kasten|K[äa]sten|Kiste|Kisten|Kst|Stk|Stück|Flasche|Flaschen|Fl|Karton|Tray|KA|KI|LE)';
+  var summe = {}, reihe = [], EINHEIT = '(Fass|F[äa]sser|Kasten|K[äa]sten|Kiste|Kisten|Kst|Stk|Stück|Flasche|Flaschen|Fl|Karton|Tray|KA|KI|LE)';
   var reMenge = new RegExp('(?:^|\\s)(\\d{1,4})\\s*(-?)\\s*' + EINHEIT + '(?=\\s|$|[.,;])', 'i');
+  var reNL = /nicht\s*(mehr\s*)?liefer|nicht\s*verf[üu]gbar|ausverkauft|fehlt\s*(beim|im)\s*lieferant|nachlieferung/i;
   var nummer = function (n) {
     if (n.length === 6 || !bestellt.length) return n;
     var t = bestellt.filter(function (b) { return b.length > n.length && b.slice(-n.length) === n; });
     return t.length === 1 ? t[0] : (n.length === 6 ? n : null);
   };
-  var eintrag = function (nr, name) { if (!summe[nr]) { summe[nr] = { nr: nr, name: name, qty: 0, unsicher: false, treffer: 0 }; reihe.push(summe[nr]); } return summe[nr]; };
-  var zeilen = String(text || '').replace(/\r/g, '').split('\n'), start = 0;
+  var eintrag = function (nr, name) { if (!summe[nr]) { summe[nr] = { nr: nr, name: name, qty: 0, unsicher: false, nichtLieferbar: false, treffer: 0 }; reihe.push(summe[nr]); } return summe[nr]; };
+  // 1. Durchgang: Ereignisse sammeln (Artikelzeile, Mengenzeile, „nicht lieferbar“)
+  var ev = [], zeilen = String(text || '').replace(/\r/g, '').split('\n'), start = 0, letzter = null;
   for (var i = 0; i < zeilen.length; i++) if (/Artikelbezeichnung/i.test(zeilen[i])) { start = i; break; }
   for (var j = start; j < zeilen.length; j++) {
     var z = zeilen[j].replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
     if (/^Leergut/i.test(z)) break;
     var m = z.match(/^(?:\S{0,2}\s)?(\d{4,6})(?=\s|$)\s*(.*)$/), q;
     if (m && !/^\d+[.,]\d/.test(m[2])) {
-      var nr = nummer(m[1]), rest = m[2]; q = rest.match(reMenge);
-      if (!nr) continue;
+      var nr = nummer(m[1]), rest = m[2]; if (!nr) continue;
+      q = rest.match(reMenge);
       var name = q ? rest.slice(0, q.index).replace(/\s\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*$/i, '').trim() : rest;
-      var e = eintrag(nr, name);
-      if (q) { e.qty += (+q[1]) * (q[2] === '-' ? -1 : 1); e.treffer++; } else warte.push(e);
+      var e = eintrag(nr, name); letzter = { e: e, inline: !!q };
+      ev.push({ t: 'nr', e: e, q: q ? (+q[1]) * (q[2] === '-' ? -1 : 1) : null });
+      if (reNL.test(rest)) e.nichtLieferbar = true;
       continue;
     }
+    if (reNL.test(z) && letzter) { letzter.e.nichtLieferbar = true; continue; }
     q = z.match(reMenge);
-    if (q && warte.length) { var w = warte.shift(); w.qty += (+q[1]) * (q[2] === '-' ? -1 : 1); w.treffer++; }
+    if (q) ev.push({ t: 'q', q: (+q[1]) * (q[2] === '-' ? -1 : 1) });
   }
-  reihe.forEach(function (e) { if (!e.treffer) e.unsicher = true; delete e.treffer; });
+  // 2. Durchgang: Mengen der Reihe nach den wartenden Artikeln zuordnen.
+  // Gibt es weniger Mengen als wartende Artikel, haben „nicht lieferbare“ Artikel keine Menge und werden übersprungen.
+  var wartendGesamt = ev.filter(function (x) { return x.t === 'nr' && x.q === null; }).length, mengenGesamt = ev.filter(function (x) { return x.t === 'q'; }).length;
+  var nlOhneMenge = mengenGesamt < wartendGesamt, warte = [];
+  ev.forEach(function (x) {
+    if (x.t === 'nr') {
+      if (x.q !== null) { x.e.qty += x.q; x.e.treffer++; }
+      else if (!(nlOhneMenge && x.e.nichtLieferbar)) warte.push(x.e);
+    } else if (warte.length) { var w = warte.shift(); w.qty += x.q; w.treffer++; }
+  });
+  reihe.forEach(function (e) {
+    if (e.nichtLieferbar) { e.qty = 0; e.unsicher = false; }
+    else if (!e.treffer) e.unsicher = true;
+    delete e.treffer;
+  });
   return reihe;
 }
 
