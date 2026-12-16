@@ -77,6 +77,9 @@ function doPost(e) {
     kopf_(sh);
     var quelle = o.source === 'Rechnung' ? 'Rechnung' : 'manuell';
     sh.appendRow([id, o.date, o.orderNo || '', JSON.stringify(o.items), '', quelle, new Date().toISOString(), String(o.event || '').slice(0, 80), String(o.beleg || '').slice(0, 40)]);
+  } else if (b.a === 'lsSkip' && b.id) {
+    kopf_(sh);
+    for (var k = 1; k < werte.length; k++) if (werte[k][0] === b.id) sh.getRange(k + 1, 12).setValue(b.skip ? 'kein Lieferschein' : '');
   } else if (b.a === 'deliver' && b.id) {
     kopf_(sh);
     for (var g = 1; g < werte.length; g++) if (werte[g][0] === b.id) sh.getRange(g + 1, 10).setValue(Array.isArray(b.delivered) ? JSON.stringify(b.delivered) : '');
@@ -107,7 +110,7 @@ function tabelle_() {
 
 // Spalten H/I (Veranstaltung, Beleg-Nr.) bei Bedarf anlegen
 function kopf_(sh) {
-  if (sh.getRange(1, 11).getValue() !== 'Lieferschein-Fotos') sh.getRange(1, 8, 1, 4).setValues([['Veranstaltung', 'Beleg-Nr.', 'Geliefert (JSON)', 'Lieferschein-Fotos']]);
+  if (sh.getRange(1, 12).getValue() !== 'Lieferschein-Status') sh.getRange(1, 8, 1, 5).setValues([['Veranstaltung', 'Beleg-Nr.', 'Geliefert (JSON)', 'Lieferschein-Fotos', 'Lieferschein-Status']]);
 }
 
 function alle_() {
@@ -119,7 +122,7 @@ function alle_() {
     var geliefert = null, fotos = [];
     try { if (w[9]) geliefert = JSON.parse(w[9]); } catch (e) { geliefert = null; }
     try { if (w[10]) fotos = JSON.parse(w[10]); } catch (e) { fotos = []; }
-    out.push({ id: String(w[0]), date: d, orderNo: String(w[2] || ''), items: items, source: String(w[5] || ''), event: String(w[7] || ''), beleg: String(w[8] || ''), delivered: geliefert, photos: fotos });
+    out.push({ id: String(w[0]), date: d, orderNo: String(w[2] || ''), items: items, source: String(w[5] || ''), event: String(w[7] || ''), beleg: String(w[8] || ''), delivered: geliefert, photos: fotos, noLs: String(w[11] || '') === 'kein Lieferschein' });
   }
   out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   return out;

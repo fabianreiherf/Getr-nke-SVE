@@ -494,6 +494,25 @@
   .chk-list li small { display: block; color: var(--muted); font-weight: 600; font-size: .72rem; }
   .btn.small { padding: 7px 11px; font-size: .78rem; border-radius: 10px; }
   .btn.wide { width: 100%; }
+
+  /* Hinweis: Lieferschein fehlt */
+  .lsnote { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.14); color: #fff; border-radius: 18px; padding: 11px 14px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: lsnIn .6s cubic-bezier(.2,1.2,.3,1) both; transition: transform .12s; }
+  .lsnote:active { transform: scale(.97); }
+  @keyframes lsnIn { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
+  .lsn-ic { position: relative; width: 38px; height: 38px; border-radius: 12px; background: var(--c-evt); display: grid; place-items: center; }
+  .lsn-ic svg { width: 20px; height: 20px; stroke: #3a2a00; stroke-width: 2.2; fill: none; stroke-linejoin: round; }
+  .lsn-ic i { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e5484d; color: #fff; font-style: normal; font-size: .68rem; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px rgba(255,255,255,.9); animation: lsnPulse 2.4s ease-in-out infinite; }
+  @keyframes lsnPulse { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.25); } }
+  .lsn-t b { display: block; font-size: .92rem; font-weight: 800; }
+  .lsn-t small { display: block; font-size: .74rem; color: var(--on-bg-2); font-weight: 600; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lsn-go { width: 18px; height: 18px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+  .pendlist { display: flex; flex-direction: column; gap: 10px; }
+  .pend { background: var(--field); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; animation: rise .35s cubic-bezier(.2,.9,.3,1) both; }
+  .pend b { font-size: .95rem; }
+  .pend small { display: block; color: var(--muted); font-weight: 600; font-size: .76rem; margin-top: 2px; }
+  .pend .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pend .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; font-size: .84rem; }
+  .pend .btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linejoin: round; }
   /* kein Zoomen (Doppeltipp/Finger) */
   html, body, button, a, label, input { touch-action: manipulation; } html { -webkit-text-size-adjust: 100%; }
   input, select, textarea { font-size: max(16px, 1em); }
@@ -590,6 +609,7 @@
 
   <main class="pages" id="pages">
     <div class="page on" id="pg-home" data-i="0">
+  <button type="button" class="lsnote" id="lsNote" hidden><span class="lsn-ic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><i id="lsNoteN">1</i></span><span class="lsn-t"><b id="lsNoteT"></b><small id="lsNoteS"></small></span><svg class="lsn-go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <div class="tabs" role="tablist" aria-label="Zeitraum">
     <span class="tab-pill" id="pill" aria-hidden="true"></span>
     <button class="tab" role="tab" data-mode="week">Woche</button>
@@ -747,6 +767,13 @@
   <button type="button" class="btn ab-save" id="mbGo">Weiter</button>
 </div>
 <datalist id="evList"></datalist>
+<div class="sheet" id="pendSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="pendTitle">
+    <div class="head"><div class="title" id="pendTitle">Lieferschein fehlt</div><button class="x" id="pendClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="hint">Für diese Bestellungen ist noch kein Lieferschein abgeglichen. Fotografiere ihn – oder gib an, dass es keinen gibt.</p>
+    <div id="pendList" class="pendlist"></div>
+  </div>
+</div>
 <div class="sheet" id="lsSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="lsTitle">
     <div class="head"><div class="title" id="lsTitle">Lieferschein-Abgleich</div><button class="x" id="lsClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -945,7 +972,7 @@
     if (k > 60) h += "<em>+" + (k - 60) + "</em>";
     cr.innerHTML = h;
 
-    renderChart(); renderMix(sel); renderEur(sel); renderGrp(sel); renderEvents(); renderRank(sel); renderOrders(sel); renderPbar(); if (curPg !== "home") renderAdd(); if (curPg === "pre") renderPre();
+    renderChart(); renderMix(sel); renderEur(sel); renderGrp(sel); renderEvents(); renderLsNote(); renderRank(sel); renderOrders(sel); renderPbar(); if (curPg !== "home") renderAdd(); if (curPg === "pre") renderPre();
   }
 
   function renderChart() {
@@ -1926,7 +1953,7 @@
     });
   }
   var lsState = null; // { id, found: {nr: {qty, unsicher, name}}, text, ocrErr }
-  $("orders").addEventListener("change", function (e) {
+  document.addEventListener("change", function (e) {
     var inp = e.target.closest("input[data-lsfile]"); if (!inp || !inp.files || !inp.files.length) return;
     var id = inp.dataset.lsfile, files = Array.prototype.slice.call(inp.files), st = { id: id, found: {}, text: "", ocrErr: "", n: 0 };
     var step = function (i) {
@@ -2006,6 +2033,49 @@
   /* Zoomen verhindern: Finger-Zoom (iOS-Gesten); Doppeltipp-Zoom ist per CSS (touch-action) aus */
   ["gesturestart", "gesturechange", "gestureend"].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
   document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+
+  /* ---------- Erinnerung: Lieferschein fehlt ---------- */
+  var WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+  var LS_AB = "2026-12-09"; // ab diesem Bestelldatum wird an den Lieferschein erinnert
+  function pendingLs() {
+    if (demo || !API) return [];
+    return allOrders.filter(function (o) { return o.source === "E-Mail" && o.date >= LS_AB && !o.ordered && !o.noLs; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+  }
+  function dShort(o) { var d = toDate(o.date); return d.getDate() + ". " + MSHORT[d.getMonth()]; }
+  function renderLsNote() {
+    var p = pendingLs(), n = $("lsNote");
+    n.hidden = !p.length; if (!p.length) { if (!$("pendSheet").hidden) $("pendSheet").hidden = true; return; }
+    $("lsNoteN").textContent = p.length;
+    $("lsNoteT").textContent = p.length === 1 ? "Neue Bestellung – Lieferschein fehlt" : p.length + " Bestellungen ohne Lieferschein";
+    $("lsNoteS").textContent = p.map(function (o) { return dShort(o) + (o.orderNo ? " · Nr. " + o.orderNo : ""); }).join("  ·  ");
+    if (!$("pendSheet").hidden) renderPend();
+  }
+  function renderPend() {
+    var p = pendingLs();
+    if (!p.length) { $("pendSheet").hidden = true; return; }
+    $("pendList").innerHTML = p.map(function (o, i) {
+      var d = toDate(o.date), k = kOf([o]), f = fOf([o]), hasPh = o.photos && o.photos.length;
+      return '<div class="pend" style="animation-delay:' + (reduce ? 0 : i * 60) + 'ms"><div><b>' + WEEKDAYS[d.getDay()] + ", " + d.getDate() + ". " + MONTHS[d.getMonth()] + '</b><small>' + (o.orderNo ? "Nr. " + esc(o.orderNo) + " · " : "") + o.items.length + " Artikel · " + k + (k === 1 ? " Kasten" : " Kästen") + (f ? " · " + f + (f === 1 ? " Fass" : " Fässer") : "") + (hasPh ? " · Foto da, Abgleich offen" : "") + '</small></div>' +
+        '<div class="row"><label class="btn lsbtn"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto hochladen<input type="file" accept="image/*" multiple hidden data-lsfile="' + esc(o.id) + '"></label>' +
+        '<button type="button" class="btn ghost" data-noLs="' + esc(o.id) + '">Kein Lieferschein</button></div>' + (hasPh ? '<button type="button" class="btn ghost small" data-lsedit2="' + esc(o.id) + '">Abgleich öffnen</button>' : "") + '</div>';
+    }).join("");
+  }
+  $("lsNote").addEventListener("click", function () { renderPend(); $("pendSheet").hidden = false; });
+  $("pendClose").addEventListener("click", function () { $("pendSheet").hidden = true; });
+  $("pendSheet").addEventListener("click", function (e) {
+    if (e.target === $("pendSheet")) { $("pendSheet").hidden = true; return; }
+    var ed2 = e.target.closest("[data-lsedit2]"); if (ed2) { $("pendSheet").hidden = true; lsState = null; openLs(ed2.dataset.lsedit2); return; }
+    var b = e.target.closest("[data-nols]"); if (!b) return;
+    var id = b.dataset.nols; b.disabled = true;
+    apiPost({ a: "lsSkip", id: id, skip: true }).then(function (r) {
+      var o2 = (r.orders || []).filter(function (x) { return x.id === id; })[0];
+      if (o2 && !o2.noLs) { toast("Erst das Google-Skript aktualisieren"); b.disabled = false; return; }
+      setOrders(r.orders); toast("Gemerkt: kein Lieferschein");
+    }).catch(function () { b.disabled = false; toast("Speichern hat nicht geklappt – bist du online?"); });
+  });
+  // Beim Foto aus der Erinnerung: Liste schließen, damit der Abgleich sichtbar wird
+  document.addEventListener("change", function (e) { if (e.target.closest("#pendSheet input[data-lsfile]")) $("pendSheet").hidden = true; }, true);
 
   /* ---------- Start ---------- */
   (function () { var sp = $("splash"), seen = false; try { seen = sessionStorage.getItem("gb-splash") === "1"; sessionStorage.setItem("gb-splash", "1"); } catch (e) {}
