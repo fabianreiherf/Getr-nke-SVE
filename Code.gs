@@ -10,6 +10,8 @@
  *    damit sie auf jedem Handy gleich sind (Pfand wird nicht berücksichtigt)
  *  - Bestellungen können einer Veranstaltung (z. B. Turnier) mit Beleg-Nr. zugeordnet werden;
  *    Positionen dürfen einen Rechnungspreis „p“ (brutto) tragen, der den Listenpreis ersetzt
+ *  - Lieferschein-Fotos: legt sie in Google Drive ab (Ordner „Getränke-Bestellbuch/Lieferscheine/Jahr“),
+ *    liest Artikel-Nr. und Mengen per Texterkennung und speichert die tatsächlich gelieferten Mengen
  *
  * Einrichtung: siehe ANLEITUNG. Kurz: als Web-App bereitstellen, dann „einrichten“ ausführen.
  */
@@ -67,6 +69,7 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Ungültige Anfrage' }); }
   if (!erlaubt_(b.k)) return json_({ ok: false, error: 'Falscher Schlüssel' });
   if (b.a === 'meta' && Array.isArray(b.ops)) return metaAendern_(b.ops);
+  if (b.a === 'lsUpload' && b.id && b.data) return lieferscheinHochladen_(b);
   var sh = tabelle_(), werte = sh.getDataRange().getValues();
   if (b.a === 'save' && b.order && b.order.items && b.order.items.length) {
     var o = b.order, id = String(o.id || docId_(o, 'man-' + Date.now()));
@@ -74,6 +77,9 @@ function doPost(e) {
     kopf_(sh);
     var quelle = o.source === 'Rechnung' ? 'Rechnung' : 'manuell';
     sh.appendRow([id, o.date, o.orderNo || '', JSON.stringify(o.items), '', quelle, new Date().toISOString(), String(o.event || '').slice(0, 80), String(o.beleg || '').slice(0, 40)]);
+  } else if (b.a === 'deliver' && b.id) {
+    kopf_(sh);
+    for (var g = 1; g < werte.length; g++) if (werte[g][0] === b.id) sh.getRange(g + 1, 10).setValue(Array.isArray(b.delivered) ? JSON.stringify(b.delivered) : '');
   } else if (b.a === 'tag' && b.id) {
     kopf_(sh);
     for (var t = 1; t < werte.length; t++) if (werte[t][0] === b.id) sh.getRange(t + 1, 8, 1, 2).setValues([[String(b.event || '').slice(0, 80), String(b.beleg || '').slice(0, 40)]]);
@@ -101,7 +107,7 @@ function tabelle_() {
 
 // Spalten H/I (Veranstaltung, Beleg-Nr.) bei Bedarf anlegen
 function kopf_(sh) {
-  if (sh.getRange(1, 8).getValue() !== 'Veranstaltung') sh.getRange(1, 8, 1, 2).setValues([['Veranstaltung', 'Beleg-Nr.']]);
+  if (sh.getRange(1, 11).getValue() !== 'Lieferschein-Fotos') sh.getRange(1, 8, 1, 4).setValues([['Veranstaltung', 'Beleg-Nr.', 'Geliefert (JSON)', 'Lieferschein-Fotos']]);
 }
 
 function alle_() {
@@ -110,7 +116,10 @@ function alle_() {
     var w = werte[r], items = [];
     try { items = JSON.parse(w[3]); } catch (e) {}
     var d = w[1] instanceof Date ? Utilities.formatDate(w[1], 'Europe/Berlin', 'yyyy-MM-dd') : String(w[1]);
-    out.push({ id: String(w[0]), date: d, orderNo: String(w[2] || ''), items: items, source: String(w[5] || ''), event: String(w[7] || ''), beleg: String(w[8] || '') });
+    var geliefert = null, fotos = [];
+    try { if (w[9]) geliefert = JSON.parse(w[9]); } catch (e) { geliefert = null; }
+    try { if (w[10]) fotos = JSON.parse(w[10]); } catch (e) { fotos = []; }
+    out.push({ id: String(w[0]), date: d, orderNo: String(w[2] || ''), items: items, source: String(w[5] || ''), event: String(w[7] || ''), beleg: String(w[8] || ''), delivered: geliefert, photos: fotos });
   }
   out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   return out;
@@ -251,4 +260,70 @@ function bestellungenUmschluesseln_(f, t) {
     if (hit) { sh.getRange(r + 1, 4).setValue(JSON.stringify(items)); geaendert = true; }
   }
   return geaendert;
+}
+
+/* ---------- Lieferschein-Fotos ---------- */
+function ordner_(eltern, name) {
+  var it = eltern.getFoldersByName(name);
+  return it.hasNext() ? it.next() : eltern.createFolder(name);
+}
+
+function lieferscheinHochladen_(b) {
+  var sh = tabelle_(), werte = sh.getDataRange().getValues(), zeile = -1, datum = '';
+  for (var r = 1; r < werte.length; r++) if (werte[r][0] === b.id) { zeile = r; datum = werte[r][1] instanceof Date ? iso_(werte[r][1]) : String(werte[r][1]); }
+  if (zeile < 0) return json_({ ok: false, error: 'Bestellung nicht gefunden' });
+  kopf_(sh);
+  var jahr = (datum || iso_(new Date())).slice(0, 4);
+  var ziel = ordner_(ordner_(ordner_(DriveApp.getRootFolder(), 'Getränke-Bestellbuch'), 'Lieferscheine'), jahr);
+  var nr = String(werte[zeile][2] || werte[zeile][8] || b.id).replace(/[^A-Za-z0-9.-]/g, '-');
+  var fotos = [];
+  try { if (werte[zeile][10]) fotos = JSON.parse(werte[zeile][10]); } catch (e) { fotos = []; }
+  var blob = Utilities.newBlob(Utilities.base64Decode(String(b.data).replace(/^data:[^,]*,/, '')), 'image/jpeg', datum + ' Lieferschein ' + nr + ' S' + (fotos.length + 1) + '.jpg');
+  var datei = ziel.createFile(blob);
+  var foto = { id: datei.getId(), url: datei.getUrl(), name: datei.getName() };
+  fotos.push(foto);
+  sh.getRange(zeile + 1, 11).setValue(JSON.stringify(fotos));
+  var text = '', fehler = '';
+  try { text = ocr_(blob); } catch (e) { fehler = String(e && e.message || e); }
+  return json_({ ok: true, ls: true, file: foto, photos: fotos, found: lieferscheinLesen_(text), text: text.slice(0, 20000), ocrError: fehler });
+}
+
+// Texterkennung über den Google-Drive-Import (Bild -> Google-Dokument -> Text)
+function ocr_(blob) {
+  var token = ScriptApp.getOAuthToken(), grenze = 'gb' + Date.now();
+  var meta = JSON.stringify({ name: 'OCR temporär', mimeType: 'application/vnd.google-apps.document' });
+  var kopf = '--' + grenze + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + grenze + '\r\nContent-Type: image/jpeg\r\n\r\n';
+  var nutzlast = Utilities.newBlob(kopf).getBytes().concat(blob.getBytes()).concat(Utilities.newBlob('\r\n--' + grenze + '--').getBytes());
+  var antwort = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=de&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + grenze, payload: nutzlast, headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  if (antwort.getResponseCode() >= 300) throw new Error('Texterkennung fehlgeschlagen (' + antwort.getResponseCode() + ')');
+  var docId = JSON.parse(antwort.getContentText()).id;
+  try {
+    return UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + docId + '/export?mimeType=text/plain', { headers: { Authorization: 'Bearer ' + token } }).getContentText();
+  } finally {
+    try { DriveApp.getFileById(docId).setTrashed(true); } catch (e) {}
+  }
+}
+
+// Artikelzeilen erkennen: „004550 Fahner Roter Glühwein KEG 30,00 8 Fass“ (Rückgabe: „4- Fass“)
+function lieferscheinLesen_(text) {
+  var summe = {}, reihe = [], EINHEIT = '(Fass|F[äa]sser|Kasten|K[äa]sten|Kiste|Kisten|Kst|Stk|Stück|Flasche|Flaschen|Fl|Karton|Tray|KA|KI|LE)';
+  var reMenge = new RegExp('(?:^|\\s)(\\d{1,4})\\s*(-?)\\s*' + EINHEIT + '(?=\\s|$|[.,;])', 'i');
+  String(text || '').replace(/\r/g, '').split('\n').forEach(function (z) {
+    z = z.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
+    var m = z.match(/^(?:\S{0,2}\s)?(\d{6})\s+(.+)$/);
+    if (!m) return;
+    var nr = m[1], rest = m[2], q = rest.match(reMenge), name = rest, menge = null;
+    if (q) { menge = (+q[1]) * (q[2] === '-' ? -1 : 1); name = rest.slice(0, q.index).replace(/\s\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*$/i, '').trim(); }
+    if (!summe[nr]) { summe[nr] = { nr: nr, name: name, qty: 0, unsicher: false }; reihe.push(summe[nr]); }
+    if (menge === null) summe[nr].unsicher = true; else summe[nr].qty += menge;
+  });
+  return reihe;
+}
+
+// Einmal im Editor ausführen, damit Google die neuen Berechtigungen (Drive, Texterkennung) freigibt
+function berechtigungenFreigeben() {
+  var o = ordner_(ordner_(DriveApp.getRootFolder(), 'Getränke-Bestellbuch'), 'Lieferscheine');
+  UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  Logger.log('Fertig – Ordner: ' + o.getUrl());
 }
