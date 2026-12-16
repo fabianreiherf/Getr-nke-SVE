@@ -285,8 +285,10 @@ function lieferscheinHochladen_(b) {
   sh.getRange(zeile + 1, 11).setValue(JSON.stringify(fotos));
   var text = '', fehler = '';
   try { text = ocr_(blob); } catch (e) { fehler = String(e && e.message || e); }
-  return json_({ ok: true, ls: true, file: foto, photos: fotos, found: lieferscheinLesen_(text), text: text.slice(0, 20000), ocrError: fehler });
+  return json_({ ok: true, ls: true, file: foto, photos: fotos, found: lieferscheinLesen_(text, bestelltNr_(werte[zeile][3])), text: text.slice(0, 20000), ocrError: fehler });
 }
+
+function bestelltNr_(json) { try { return JSON.parse(json).map(function (i) { return String(i.nr); }); } catch (e) { return []; } }
 
 // Texterkennung über den Google-Drive-Import (Bild -> Google-Dokument -> Text)
 function ocr_(blob) {
@@ -305,19 +307,38 @@ function ocr_(blob) {
   }
 }
 
-// Artikelzeilen erkennen: „004550 Fahner Roter Glühwein KEG 30,00 8 Fass“ (Rückgabe: „4- Fass“)
-function lieferscheinLesen_(text) {
-  var summe = {}, reihe = [], EINHEIT = '(Fass|F[äa]sser|Kasten|K[äa]sten|Kiste|Kisten|Kst|Stk|Stück|Flasche|Flaschen|Fl|Karton|Tray|KA|KI|LE)';
+// Artikelzeilen erkennen. Google liefert die Tabelle oft so:
+//   „000130 Warsteiner Pils KEG“ … „2 Fass“ (Menge in eigener Zeile, manchmal mehrere Nummern hintereinander)
+// Daher: Nummern in eine Warteschlange, jede Menge geht an die älteste Nummer ohne Menge.
+// Fehlende Ziffern (z. B. „01607“ statt „401607“) werden über die bestellten Artikel ergänzt. Rückgabe: „4- Fass“.
+function lieferscheinLesen_(text, bestellt) {
+  bestellt = (bestellt || []).map(String);
+  var summe = {}, reihe = [], warte = [], EINHEIT = '(Fass|F[äa]sser|Kasten|K[äa]sten|Kiste|Kisten|Kst|Stk|Stück|Flasche|Flaschen|Fl|Karton|Tray|KA|KI|LE)';
   var reMenge = new RegExp('(?:^|\\s)(\\d{1,4})\\s*(-?)\\s*' + EINHEIT + '(?=\\s|$|[.,;])', 'i');
-  String(text || '').replace(/\r/g, '').split('\n').forEach(function (z) {
-    z = z.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
-    var m = z.match(/^(?:\S{0,2}\s)?(\d{6})\s+(.+)$/);
-    if (!m) return;
-    var nr = m[1], rest = m[2], q = rest.match(reMenge), name = rest, menge = null;
-    if (q) { menge = (+q[1]) * (q[2] === '-' ? -1 : 1); name = rest.slice(0, q.index).replace(/\s\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*$/i, '').trim(); }
-    if (!summe[nr]) { summe[nr] = { nr: nr, name: name, qty: 0, unsicher: false }; reihe.push(summe[nr]); }
-    if (menge === null) summe[nr].unsicher = true; else summe[nr].qty += menge;
-  });
+  var nummer = function (n) {
+    if (n.length === 6 || !bestellt.length) return n;
+    var t = bestellt.filter(function (b) { return b.length > n.length && b.slice(-n.length) === n; });
+    return t.length === 1 ? t[0] : (n.length === 6 ? n : null);
+  };
+  var eintrag = function (nr, name) { if (!summe[nr]) { summe[nr] = { nr: nr, name: name, qty: 0, unsicher: false, treffer: 0 }; reihe.push(summe[nr]); } return summe[nr]; };
+  var zeilen = String(text || '').replace(/\r/g, '').split('\n'), start = 0;
+  for (var i = 0; i < zeilen.length; i++) if (/Artikelbezeichnung/i.test(zeilen[i])) { start = i; break; }
+  for (var j = start; j < zeilen.length; j++) {
+    var z = zeilen[j].replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/^Leergut/i.test(z)) break;
+    var m = z.match(/^(?:\S{0,2}\s)?(\d{4,6})(?=\s|$)\s*(.*)$/), q;
+    if (m && !/^\d+[.,]\d/.test(m[2])) {
+      var nr = nummer(m[1]), rest = m[2]; q = rest.match(reMenge);
+      if (!nr) continue;
+      var name = q ? rest.slice(0, q.index).replace(/\s\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*$/i, '').trim() : rest;
+      var e = eintrag(nr, name);
+      if (q) { e.qty += (+q[1]) * (q[2] === '-' ? -1 : 1); e.treffer++; } else warte.push(e);
+      continue;
+    }
+    q = z.match(reMenge);
+    if (q && warte.length) { var w = warte.shift(); w.qty += (+q[1]) * (q[2] === '-' ? -1 : 1); w.treffer++; }
+  }
+  reihe.forEach(function (e) { if (!e.treffer) e.unsicher = true; delete e.treffer; });
   return reihe;
 }
 
